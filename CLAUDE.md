@@ -69,6 +69,9 @@ npm run lint
 # Browser tests (see Testing)
 npm run test:e2e
 
+# Sign-in tests, against Keycloak in Docker
+npm run test:sso
+
 # Electron desktop (dev)
 npm run electron:dev
 
@@ -92,6 +95,9 @@ They need the backend set up beside this repository (`uv sync --extra dev` in `.
 cannot fill it, so tests enter and fill as different users. In CI the backend is its `main` branch,
 so a backend change that breaks the screens fails here.
 
+`npm run test:sso` runs the sign-in tests in `e2e-sso/` against a real identity provider: Keycloak, which it starts
+in Docker. Its tokens last 20 seconds, so that the tests see them renewed.
+
 ---
 
 ## Project Structure
@@ -104,6 +110,7 @@ hgraph_oms_ui/
 ├── tsconfig.app.json                   # TypeScript config (strict, @/ alias)
 ├── playwright.config.ts                # Browser tests: starts the API and the dev server
 ├── e2e/                                # Browser tests, their helpers and seed data
+├── playwright.sso.config.ts, e2e-sso/  # Sign-in tests against Keycloak
 ├── index.html                          # Entry HTML with PWA manifest + service worker
 ├── electron/                           # Electron desktop wrapper
 │   ├── main.cjs                        # Main process (window, tray, shortcuts)
@@ -220,8 +227,11 @@ Set with `VITE_AUTH_MODE` (see `.env.example`); it must match the backend's `AUT
   app at the provider as a public (SPA) client with redirect URI `<origin>/auth/callback`. The access token
   is sent as a bearer token on API calls and as the subprotocol pair `["bearer", token]` on WebSockets, and
   is kept in `sessionStorage` only. The user ID comes from the backend (`GET /api/v1/me`), never from the URL.
-  The user is signed out when the token expires or the API answers 401; there is no silent refresh.
-  Signing out clears this app's session; it does not sign the user out of the identity provider.
+  With a refresh token (kept there too) the access token is renewed a minute before it expires, so nobody loses
+  an order they are typing; many providers only give one if `VITE_OIDC_SCOPE` has `offline_access`. Without one
+  the user is signed out when the token expires. Signing out also ends the session at the provider, so that the
+  next person at a shared computer cannot carry on as the last; register `<origin>/` as a sign-out redirect URI.
+  What to set up at each provider is in `docs/sign-in.md` in hgraph_platform_tools.
 
 ## Keyboard Shortcuts (Electron)
 

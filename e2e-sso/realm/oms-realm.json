@@ -1,0 +1,44 @@
+{
+  "realm": "oms",
+  "enabled": true,
+  "accessTokenLifespan": 20,
+  "clients": [
+    {
+      "clientId": "oms-ui",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:5184/auth/callback"],
+      "webOrigins": ["http://localhost:5184"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5184/"
+      },
+      "protocolMappers": [
+        {
+          "name": "oms-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "oms-api", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "sales1", "email": "sales1@example.com", "emailVerified": true, "enabled": true,
+      "firstName": "Sam", "lastName": "Sales",
+      "credentials": [{ "type": "password", "value": "local-only" }]
+    },
+    {
+      "username": "demo", "email": "demo@example.com", "emailVerified": true, "enabled": true,
+      "firstName": "Terry", "lastName": "Trader",
+      "credentials": [{ "type": "password", "value": "local-only" }]
+    },
+    {
+      "username": "newcomer", "email": "newcomer@example.com", "emailVerified": true, "enabled": true,
+      "firstName": "Nic", "lastName": "Newcomer",
+      "credentials": [{ "type": "password", "value": "local-only" }]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
  * WebSocket connection manager with auto-reconnect.
  */
 
-import { getAuthToken } from "./client";
+import { ensureFreshToken, getAuthToken } from "./client";
 
 export type MessageHandler = (data: unknown) => void;
 
@@ -11,6 +11,7 @@ export class WebSocketManager {
   private handlers = new Map<string, Set<MessageHandler>>();
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectDelay = 2000;
+  private opening: object | null = null;
 
   private url: string;
 
@@ -19,8 +20,18 @@ export class WebSocketManager {
   }
 
   connect(): void {
-    if (this.ws?.readyState === WebSocket.OPEN) return;
+    if (this.ws || this.opening) return;
+    const opening = {}; // tells this attempt from a later one, if it is disconnected meanwhile
+    this.opening = opening;
+    // The API closes the connection when its token expires, so reconnecting needs a new one
+    ensureFreshToken().finally(() => {
+      if (this.opening !== opening) return;
+      this.opening = null;
+      this.open();
+    });
+  }
 
+  private open(): void {
     const wsUrl = this.url.startsWith("/")
       ? `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}${this.url}`
       : this.url;
@@ -44,6 +55,7 @@ export class WebSocketManager {
     };
 
     this.ws.onclose = () => {
+      this.ws = null;
       this.scheduleReconnect();
     };
 
@@ -53,6 +65,7 @@ export class WebSocketManager {
   }
 
   disconnect(): void {
+    this.opening = null;
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
