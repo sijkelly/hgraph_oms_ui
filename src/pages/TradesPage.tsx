@@ -8,8 +8,9 @@ import { cn } from "@/lib/utils";
 
 const FILTERS: { label: string; matches: (trade: Trade) => boolean }[] = [
   { label: "All", matches: () => true },
-  { label: "Booked", matches: (t) => t.status === "Booked" },
+  { label: "Booked", matches: (t) => t.status === "Booked" && !t.cancelled },
   { label: "Failed to book", matches: (t) => t.status === "Failed" },
+  { label: "Cancelled", matches: (t) => t.cancelled },
   { label: "Waiting to send", matches: (t) => t.delivery_status === "Pending" },
 ];
 
@@ -26,7 +27,8 @@ export default function TradesPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Trades</h1>
         <p className="text-sm text-slate-500 mt-1">
-          Every fill becomes a trade, which is booked and then sent to the downstream system.
+          Every fill becomes a trade, which is booked and then sent to the downstream system. So is every
+          correction and cancellation.
         </p>
       </div>
 
@@ -52,14 +54,17 @@ export default function TradesPage() {
         {error && <Notice tone="error">Trades could not be refreshed: {error.message}</Notice>}
         {isLoading ? (
           <p className="text-sm text-slate-500">Loading trades...</p>
-        ) : shown.length > 0 ? (
-          <TradeTable trades={shown} orders={orders} />
+        ) : trades.length > 0 ? (
+          <>
+            <TradeTable trades={shown} orders={orders} />
+            {shown.length === 0 && (
+              <p className="mt-3 text-sm text-slate-500">No trades match this filter.</p>
+            )}
+          </>
         ) : (
           !error && (
             <p className="text-sm text-slate-500">
-              {trades.length === 0
-                ? "No trades yet. Recording a fill on an order creates one."
-                : "No trades match this filter."}
+              No trades yet. Recording a fill on an order creates one.
             </p>
           )
         )}

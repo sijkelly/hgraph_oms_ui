@@ -2,7 +2,7 @@
  * Shared order field state and types used across all three entry modes.
  */
 
-import type { NLPParseResponse, OrderRequest, OrderStatus } from "@/api/types";
+import type { NLPParseResponse, OrderRequest, OrderStatus, Product } from "@/api/types";
 
 /** What the API takes for a new order. */
 export type OrderFormData = OrderRequest;
@@ -25,7 +25,18 @@ export const OPEN_STATUSES: ReadonlySet<OrderStatus> = new Set(["Pending", "Work
 
 export const SIDE_OPTIONS = ["Buy", "Sell"];
 export const ORDER_TYPE_OPTIONS = ["Limit", "Market"];
-export const UNIT_OPTIONS = ["MMBtu", "MWh", "MW", "bbl"];
+
+/** The product with this name or another of its names, ignoring case as the API does. */
+export function findProduct(products: Product[], instrument: string): Product | undefined {
+  const wanted = instrument.trim().toLowerCase();
+  return products.find((p) => [p.instrument, ...p.aliases].some((name) => name.toLowerCase() === wanted));
+}
+
+/** The units to offer: the product's own, or every product's until one is chosen. */
+export function unitOptions(products: Product[], instrument: string): string[] {
+  const product = findProduct(products, instrument);
+  return product ? product.units : [...new Set(products.flatMap((p) => p.units))];
+}
 
 /** The outcome of parsing free text, ready for a person to review in the form. */
 export interface ParsedOrder {

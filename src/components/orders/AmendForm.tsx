@@ -45,8 +45,7 @@ export default function AmendForm({ order, onDone }: AmendFormProps) {
           <label className="text-xs font-medium text-slate-600">
             New price
             <input
-              type="text"
-              inputMode="decimal"
+              type="text" // not a decimal keypad: phones' have no minus sign
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               className={inputClass}
