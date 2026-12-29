@@ -76,6 +76,9 @@ export default function OrderBlotter({ orders, onSelect, onCancel }: OrderBlotte
               </td>
               <td className="px-3 py-2.5">
                 <StatusBadge status={order.status} />
+                {order.credit_hold && (
+                  <span className="block mt-1 text-xs text-amber-800">On credit hold</span>
+                )}
               </td>
               {onCancel && (
                 <td className="px-3 py-2.5">

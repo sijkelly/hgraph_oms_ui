@@ -20,6 +20,10 @@ const statusColors: Record<string, string> = {
   Booked: "bg-green-100 text-green-800",
   Failed: "bg-red-100 text-red-800",
   Sent: "bg-green-100 text-green-800",
+  // Limit extensions
+  Requested: "bg-amber-100 text-amber-800",
+  Approved: "bg-green-100 text-green-800",
+  Declined: "bg-red-100 text-red-800",
 };
 
 interface StatusBadgeProps {

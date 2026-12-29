@@ -4,21 +4,55 @@ import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Browser tests against the real API, which they start themselves with a new, empty database.
+ * Browser tests against the real API, which they start themselves with new, empty databases.
  *
  * They need hgraph_platform_tools set up beside this repository (see its CLAUDE.md), or
  * HGRAPH_BACKEND_DIR pointing at it. The ports are not the development ones, so the tests can
  * run while you work.
+ *
+ * There are two APIs: one with the default settings, and one with credit overrides and limit
+ * extensions switched on, which credit.spec.ts sends its requests to.
  */
 const API_PORT = 8010;
+const CREDIT_OPTIONS_API_PORT = 8011; // also in e2e/credit.spec.ts
 const UI_PORT = 5183;
 
 const backendDir = path.resolve(process.env.HGRAPH_BACKEND_DIR ?? "../hgraph_platform_tools");
+const seed = path.resolve("e2e/seed.py");
 
 // This file is loaded again by every test worker; only the main process starts the servers
 const isWorker = process.env.TEST_WORKER_INDEX !== undefined;
-const dbDir = isWorker ? "" : mkdtempSync(path.join(tmpdir(), "oms-e2e-"));
-const seed = path.resolve("e2e/seed.py");
+
+function api(port: number, settings: Record<string, string> = {}) {
+  const dbDir = isWorker ? "" : mkdtempSync(path.join(tmpdir(), "oms-e2e-"));
+  return {
+    command: `uv run --no-sync python "${seed}" "${dbDir}" && uv run --no-sync hgraph-tools serve --port ${port} --db-dir "${dbDir}"`,
+    cwd: backendDir,
+    url: `http://localhost:${port}/api/v1/health`,
+    reuseExistingServer: false,
+    timeout: 120_000,
+    env: {
+      ENTITLEMENTS_DB_PATH: path.join(dbDir, "entitlements.db"),
+      API_ENFORCE_ENTITLEMENTS: "true",
+      ORDER_ALLOW_SELF_FILL: "",
+      AUTH_MODE: "header",
+      // What the credit check values a market order at
+      CREDIT_REFERENCE_PRICES: "Henry Hub Natural Gas=3.5",
+      // Blank, so that a developer's own .env cannot point the tests at real systems
+      CREDIT_OVERRIDE_APPROVALS: "",
+      CREDIT_LIMIT_EXTENSIONS: "",
+      CREDIT_SYSTEM_KAFKA_TOPIC: "",
+      CREDIT_OFFICER_EMAIL: "",
+      KAFKA_BOOTSTRAP_SERVERS: "localhost:1", // nothing listens there
+      DATABASE_URL: "",
+      TENANT_ID: "",
+      TRADE_KAFKA_TOPIC: "",
+      TRADE_OUTPUT_DIR: "",
+      ANTHROPIC_API_KEY: "",
+      ...settings,
+    },
+  };
+}
 
 export default defineConfig({
   testDir: "./e2e",
@@ -33,26 +67,12 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: [
-    {
-      command: `uv run --no-sync python "${seed}" "${dbDir}" && uv run --no-sync hgraph-tools serve --port ${API_PORT} --db-dir "${dbDir}"`,
-      cwd: backendDir,
-      url: `http://localhost:${API_PORT}/api/v1/health`,
-      reuseExistingServer: false,
-      timeout: 120_000,
-      env: {
-        ENTITLEMENTS_DB_PATH: path.join(dbDir, "entitlements.db"),
-        API_ENFORCE_ENTITLEMENTS: "true",
-        AUTH_MODE: "header",
-        // What the credit check values a market order at
-        CREDIT_REFERENCE_PRICES: "Henry Hub Natural Gas=3.5",
-        // Blank, so that a developer's own .env cannot point the tests at real systems
-        DATABASE_URL: "",
-        TENANT_ID: "",
-        TRADE_KAFKA_TOPIC: "",
-        TRADE_OUTPUT_DIR: "",
-        ANTHROPIC_API_KEY: "",
-      },
-    },
+    api(API_PORT),
+    api(CREDIT_OPTIONS_API_PORT, {
+      CREDIT_OVERRIDE_APPROVALS: "compliance,credit,senior_management",
+      CREDIT_LIMIT_EXTENSIONS: "true",
+      CREDIT_SYSTEM_KAFKA_TOPIC: "e2e.credit",
+    }),
     {
       command: `npx vite --port ${UI_PORT} --strictPort`,
       url: `http://localhost:${UI_PORT}`,

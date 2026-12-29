@@ -166,3 +166,19 @@ test("the parser's warnings are shown, and nothing is kept from an earlier order
   await expect(page.getByLabel("Unit")).toHaveValue("bbl");
   await expect(page.getByLabel("Counterparty")).toHaveValue("");
 });
+
+test("whoever entered an order is not offered the fill form", async ({ page }) => {
+  await openAs(page, "demo", "/orders");
+  const id = await enterOrder(page, GAS_ORDER);
+  await row(page, id).click();
+  await detail(page).getByRole("button", { name: "Accept Order" }).click();
+  await expectStatus(page, id, "Working");
+  await expect(detail(page)).toContainText("someone else must record its fills");
+  await expect(detail(page).getByRole("button", { name: "Record Fill" })).toHaveCount(0);
+});
+
+test("credit approvals are not offered where they are switched off", async ({ page }) => {
+  await openAs(page, "demo", "/orders");
+  await expect(page.getByRole("link", { name: "Trades" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Credit Approvals" })).toHaveCount(0);
+});

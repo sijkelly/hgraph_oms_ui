@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { describeError } from "@/api/client";
-import { useCancelOrder, useDecideOrder, useOrderTrades } from "@/api/hooks";
+import { useCancelOrder, useCurrentUser, useDecideOrder, useOrderTrades } from "@/api/hooks";
 import type { Order } from "@/api/types";
+import { useAuth } from "@/auth/AuthContext";
+import CreditHold from "@/components/credit/CreditHold";
 import Field from "@/components/shared/Field";
 import Notice from "@/components/shared/Notice";
 import { dangerButton, primaryButton, secondaryButton } from "@/components/shared/styles";
@@ -21,6 +23,9 @@ export default function OrderDetailPanel({ order, onClose }: OrderDetailPanelPro
   const decideOrder = useDecideOrder();
   const cancelOrder = useCancelOrder();
   const trades = useOrderTrades(order.order_id);
+  const { userId } = useAuth();
+  const { data: currentUser } = useCurrentUser(userId);
+  const mustNotFill = currentUser?.self_fill_allowed === false && order.entered_by.includes(userId);
 
   const isPending = order.status === "Pending";
   const isOpen = OPEN_STATUSES.has(order.status);
@@ -81,9 +86,18 @@ export default function OrderDetailPanel({ order, onClose }: OrderDetailPanelPro
         </p>
       )}
 
+      <CreditHold order={order} className="border-t border-slate-200 p-4" />
+
       {isOpen && (
         <div className="border-t border-slate-200 p-4 space-y-4">
-          {isFillable && <FillForm order={order} />}
+          {isFillable &&
+            (mustNotFill ? (
+              <p className="text-sm text-slate-600">
+                You entered or amended this order, so someone else must record its fills.
+              </p>
+            ) : (
+              <FillForm order={order} />
+            ))}
           {amending && <AmendForm order={order} onDone={() => setAmending(false)} />}
 
           <div className="flex flex-wrap gap-2">

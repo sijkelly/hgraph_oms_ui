@@ -67,9 +67,16 @@ test("whoever drafted a proposal cannot confirm it", async ({ page, request }) =
   await expect(card(page, id).getByRole("button", { name: "Confirm and Submit Order" })).toHaveCount(0);
 });
 
-test("a user without permission to trade cannot decide a proposal", async ({ page, request }) => {
+test("Sales can confirm a proposal", async ({ page, request }) => {
   const id = await propose(request);
   await openAs(page, "sales1", "/proposals");
+  await card(page, id).getByRole("button", { name: "Confirm and Submit Order" }).click();
+  await expect(card(page, id).getByRole("status")).toContainText(/Order ORD-\w+ submitted/);
+});
+
+test("a user who can only read cannot decide a proposal", async ({ page, request }) => {
+  const id = await propose(request);
+  await openAs(page, "viewer1", "/proposals");
   await expect(card(page, id)).toContainText("Your role does not allow you");
   await expect(card(page, id).getByRole("button")).toHaveCount(0);
 });

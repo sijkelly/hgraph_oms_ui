@@ -93,11 +93,63 @@ export interface Order {
   average_price: string;
   /** Why the order was rejected or cancelled, if a reason was given */
   reason: string;
+  /** Why a Pending order cannot be accepted yet; empty if it can */
+  credit_hold: string;
+  /** Override approvals given so far */
+  credit_approvals: CreditApproval[];
+  /** Accepted on those approvals, with no credit limit behind it */
+  credit_override: boolean;
+  credit_extension: CreditExtension | null;
   version: number;
   created_by: string;
+  /** Who entered the order, then anyone who amended it: by default they cannot fill it */
+  entered_by: string[];
   updated_by: string;
   created_at: string;
   updated_at: string;
+}
+
+/** One approval towards letting an order go ahead with no credit limit. */
+export interface CreditApproval {
+  approval: string;
+  user_id: string;
+  reason: string;
+  approved_at: string;
+}
+
+/** A request to raise the counterparty's limit so that an order fits, and what credit decided. */
+export interface CreditExtension {
+  requested_limit: number;
+  current_limit: number | null;
+  currency: string;
+  order_value: number;
+  status: "Requested" | "Approved" | "Declined";
+  requested_by: string;
+  reason: string;
+  requested_at: string;
+  decided_by: string;
+  decision_reason: string;
+  decided_at: string;
+}
+
+/** A message to the credit system or the credit officer, and whether it was delivered. */
+export interface CreditMessage {
+  message_id: string;
+  recipient: string;
+  order_id: string;
+  message: { event: string };
+  status: "Pending" | "Sent" | "Not sent";
+  attempts: number;
+  detail: string;
+  updated_at: string;
+}
+
+/** Which credit options this deployment has switched on, and the messages sent about them. */
+export interface CreditOptions {
+  /** Empty when overrides are off */
+  required_approvals: string[];
+  limit_extensions: boolean;
+  messages: CreditMessage[];
 }
 
 export interface OrderField {
@@ -177,6 +229,11 @@ export interface UserEntitlements {
   user_id: string;
   role: string;
   allowed_actions: string[];
+}
+
+export interface CurrentUser extends UserEntitlements {
+  /** Whether one person may both enter and fill an order */
+  self_fill_allowed: boolean;
 }
 
 export interface PermissionCheck {

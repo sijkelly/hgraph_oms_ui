@@ -2,6 +2,7 @@ import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 /** The one counterparty with a credit limit: $50m (see seed.py). */
 export const COUNTERPARTY = "E2ECO";
+export const NO_LIMIT_COUNTERPARTY = "E2ENOLIMIT";
 
 export const GAS_ORDER = {
   instrument: "Henry Hub Natural Gas",
@@ -17,17 +18,31 @@ export const GAS_ORDER = {
 };
 export type OrderTerms = typeof GAS_ORDER;
 
-const ACCOUNTS = { demo: "Tom (Trader)", sales1: "Sarah (Sales)", admin: "Alex (Admin)" };
+const ACCOUNTS: Record<string, string> = {
+  demo: "Tom (Trader)",
+  sales1: "Sarah (Sales)",
+  admin: "Alex (Admin)",
+};
 
-export async function openAs(page: Page, user: keyof typeof ACCOUNTS, path: string) {
+/** Sign in on the login screen: with a demo account, or by typing any other user in seed.py. */
+async function signIn(page: Page, user: string) {
+  if (ACCOUNTS[user]) {
+    await page.getByRole("button", { name: ACCOUNTS[user] }).click();
+  } else {
+    await page.getByPlaceholder("Custom User ID").fill(user);
+    await page.getByRole("button", { name: "Go", exact: true }).click();
+  }
+}
+
+export async function openAs(page: Page, user: string, path: string) {
   await page.goto(path);
-  await page.getByRole("button", { name: ACCOUNTS[user] }).click();
+  await signIn(page, user);
 }
 
 /** Sign out and in again as someone else, staying on the same page. */
-export async function switchTo(page: Page, user: keyof typeof ACCOUNTS) {
+export async function switchTo(page: Page, user: string) {
   await page.getByRole("button", { name: "Sign out" }).click();
-  await page.getByRole("button", { name: ACCOUNTS[user] }).click();
+  await signIn(page, user);
 }
 
 export async function fillTicket(page: Page, terms: OrderTerms) {

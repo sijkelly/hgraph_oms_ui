@@ -7,15 +7,18 @@ import {
   ClipboardCheck,
   ClipboardList,
   Handshake,
+  ShieldCheck,
   LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useProposals } from "@/api/hooks";
+import { useCreditOptions, useOrders, useProposals } from "@/api/hooks";
+import { creditChoices, hasCreditOptions } from "@/components/credit/creditChoices";
 import { useAuth } from "@/auth/AuthContext";
 
 const links = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/credit", label: "Credit", icon: CreditCard },
+  { to: "/credit-approvals", label: "Credit Approvals", icon: ShieldCheck },
   { to: "/orders", label: "Orders", icon: ClipboardList },
   { to: "/proposals", label: "Proposals", icon: ClipboardCheck },
   { to: "/trades", label: "Trades", icon: Handshake },
@@ -24,9 +27,19 @@ const links = [
 ];
 
 export default function Sidebar() {
-  const { displayName, entitlements, signOut } = useAuth();
+  const { displayName, entitlements, signOut, userId } = useAuth();
   const { data: proposals = [] } = useProposals();
-  const waiting = proposals.filter((p) => p.status === "Proposed").length;
+  const { data: creditOptions } = useCreditOptions();
+  const showApprovals = hasCreditOptions(creditOptions);
+  const { data: orders = [] } = useOrders(showApprovals);
+
+  // What is waiting for a decision, per link
+  const waiting: Record<string, number> = {
+    "/proposals": proposals.filter((p) => p.status === "Proposed").length,
+    "/credit-approvals": orders.filter(
+      (o) => creditChoices(o, creditOptions, userId, entitlements).isWaitingForUser,
+    ).length,
+  };
 
   return (
     <aside className="w-56 shrink-0 bg-[var(--color-sidebar-bg)] text-[var(--color-sidebar-text)] flex flex-col">
@@ -35,7 +48,7 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex-1 py-3">
-        {links.map(({ to, label, icon: Icon }) => (
+        {links.filter(({ to }) => to !== "/credit-approvals" || showApprovals).map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -51,12 +64,12 @@ export default function Sidebar() {
           >
             <Icon size={18} />
             {label}
-            {to === "/proposals" && waiting > 0 && (
+            {waiting[to] > 0 && (
               <span
-                aria-label={`${waiting} waiting`}
+                aria-label={`${waiting[to]} waiting`}
                 className="ml-auto rounded-full bg-amber-400 px-2 text-xs font-semibold text-slate-900"
               >
-                {waiting}
+                {waiting[to]}
               </span>
             )}
           </NavLink>
