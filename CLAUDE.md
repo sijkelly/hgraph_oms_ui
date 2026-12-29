@@ -1,6 +1,6 @@
 # AI Helper
 
-**Last Updated:** 2026-03-22
+**Last Updated:** 2026-12-29
 **Purpose:** Quick-start reference for development sessions on the hgraph_oms_ui project.
 
 ---
@@ -23,6 +23,11 @@ repo (`hgraph_api` package) and serves REST + WebSocket endpoints on port 8000.
 3. **Functional components only** — no class components, use hooks for state and effects.
 4. **React Query for data fetching** — all API calls go through hooks in `src/api/hooks.ts`.
 5. **Tailwind CSS v4** — utility-first styling, no CSS modules or styled-components.
+6. **Never report success before the API has answered** — show the API's reason when it refuses, and keep what
+   the user typed. Use `describeError` from `src/api/client.ts` for failed changes.
+7. **A person confirms an AI agent's proposal.** Never confirm or submit one automatically.
+8. **Type-check, lint, build and browser tests must all pass** — CI (`.github/workflows/ci.yml`) runs them on
+   every pull request.
 
 ---
 
@@ -61,12 +66,29 @@ npm run preview
 # Lint
 npm run lint
 
+# Browser tests (see Testing)
+npm run test:e2e
+
 # Electron desktop (dev)
 npm run electron:dev
 
 # Electron desktop (build)
 npm run electron:build
 ```
+
+---
+
+## Testing
+
+The Playwright tests in `e2e/` drive the app against the real API, from order entry to booked trade. They start the
+API and a dev server themselves, on ports 8010 and 5183, with a new database in a temporary directory and
+entitlements enforced. They never call the Claude API or Kafka.
+
+They need the backend set up beside this repository (`uv sync --extra dev` in `../hgraph_platform_tools`; set
+`HGRAPH_BACKEND_DIR` if it is elsewhere) and, once, `npx playwright install chromium`.
+
+`e2e/seed.py` creates the users and one counterparty with a $50m credit limit. In CI the backend is its `main` branch,
+so a backend change that breaks the screens fails here.
 
 ---
 
@@ -78,6 +100,8 @@ hgraph_oms_ui/
 ├── package.json                        # Dependencies and scripts
 ├── vite.config.ts                      # Vite + React + Tailwind + proxy config
 ├── tsconfig.app.json                   # TypeScript config (strict, @/ alias)
+├── playwright.config.ts                # Browser tests: starts the API and the dev server
+├── e2e/                                # Browser tests, their helpers and seed data
 ├── index.html                          # Entry HTML with PWA manifest + service worker
 ├── electron/                           # Electron desktop wrapper
 │   ├── main.cjs                        # Main process (window, tray, shortcuts)
@@ -112,24 +136,35 @@ hgraph_oms_ui/
     │   │   ├── CreditLimitsTable.tsx  # Limits table
     │   │   └── CreditBlotter.tsx      # Perspective grid wrapper
     │   ├── orders/
-    │   │   ├── OrderFields.tsx        # Shared types, constants, EMPTY_ORDER
+    │   │   ├── OrderFields.ts         # Shared types, constants, parser result -> form
     │   │   ├── StructuredOrderForm.tsx # Full form with confidence indicators
     │   │   ├── ChatPasteEntry.tsx     # Paste + parse mode
     │   │   ├── NLPOrderEntry.tsx      # Natural language with debounced parsing
     │   │   ├── OrderTicket.tsx        # Tabbed container (3 entry modes)
     │   │   ├── OrderBlotter.tsx       # Order table with status colors + cancel
-    │   │   └── OrderDetailPanel.tsx   # Detail panel with amend/cancel actions
+    │   │   ├── OrderDetailPanel.tsx   # Order terms, its trades, accept/reject/amend/fill/cancel
+    │   │   ├── FillForm.tsx           # Record a fill (safe to retry: one fill ID per fill)
+    │   │   └── AmendForm.tsx          # Change quantity and price
+    │   ├── proposals/
+    │   │   └── ProposalCard.tsx       # A drafted order beside its source message; confirm or dismiss
+    │   ├── trades/
+    │   │   └── TradeTable.tsx         # Trades with booking and delivery status
     │   ├── parties/
     │   │   └── EntityDetail.tsx       # Entity profile with credit + relationships
     │   ├── portfolios/
     │   │   └── PortfolioDetail.tsx    # Portfolio info + book hierarchy
     │   └── shared/
     │       ├── Card.tsx               # Reusable card component
-    │       └── StatusBadge.tsx        # Color-coded status badges
+    │       ├── Field.tsx              # Label and value
+    │       ├── Notice.tsx             # Error, warning and success messages
+    │       ├── StatusBadge.tsx        # Color-coded status badges
+    │       └── styles.ts              # Button and input class names
     ├── pages/                          # Route-level pages
     │   ├── Dashboard.tsx
     │   ├── CreditPage.tsx
     │   ├── OrdersPage.tsx
+    │   ├── ProposalsPage.tsx
+    │   ├── TradesPage.tsx
     │   ├── PartiesPage.tsx
     │   └── PortfoliosPage.tsx
     └── lib/                            # Utilities
@@ -158,7 +193,7 @@ In development, Vite proxies API and WebSocket requests to the FastAPI backend:
 - `/api/*` → `http://localhost:8000`
 - `/ws/*` → `ws://localhost:8000`
 
-This is configured in `vite.config.ts`. In production, set `VITE_API_BASE_URL` to the backend origin.
+This is configured in `vite.config.ts`; set `API_PROXY_TARGET` to proxy to another backend. In production, set `VITE_API_BASE_URL` to the backend origin.
 
 ## Authentication
 

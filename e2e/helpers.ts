@@ -1,0 +1,99 @@
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
+
+/** The one counterparty with a credit limit: $50m (see seed.py). */
+export const COUNTERPARTY = "E2ECO";
+
+export const GAS_ORDER = {
+  instrument: "Henry Hub Natural Gas",
+  side: "Buy",
+  quantity: "10000",
+  unit: "MMBtu",
+  price: "3.45",
+  counterparty: COUNTERPARTY,
+  delivery_period: "January 2028",
+  order_type: "Limit",
+  portfolio: "GAS-TRADING",
+  book: "GAS-BOOK-1",
+};
+export type OrderTerms = typeof GAS_ORDER;
+
+const ACCOUNTS = { demo: "Tom (Trader)", sales1: "Sarah (Sales)", admin: "Alex (Admin)" };
+
+export async function openAs(page: Page, user: keyof typeof ACCOUNTS, path: string) {
+  await page.goto(path);
+  await page.getByRole("button", { name: ACCOUNTS[user] }).click();
+}
+
+export async function fillTicket(page: Page, terms: OrderTerms) {
+  await page.getByLabel("Side").selectOption(terms.side);
+  await page.getByLabel("Instrument").fill(terms.instrument);
+  await page.getByLabel("Quantity").fill(terms.quantity);
+  await page.getByLabel("Unit").selectOption(terms.unit);
+  await page.getByLabel("Order Type").selectOption(terms.order_type);
+  if (terms.price) await page.getByLabel("Price", { exact: true }).fill(terms.price);
+  await page.getByLabel("Counterparty").fill(terms.counterparty);
+  await page.getByLabel("Delivery Period").fill(terms.delivery_period);
+  await page.getByLabel("Portfolio").fill(terms.portfolio);
+  await page.getByLabel("Book").fill(terms.book);
+}
+
+/** Enter an order on screen and return its ID. */
+export async function enterOrder(page: Page, terms: OrderTerms): Promise<string> {
+  await fillTicket(page, terms);
+  await page.getByRole("button", { name: "Submit Order" }).click();
+  const message = page.getByRole("status").filter({ hasText: "submitted" });
+  await expect(message).toContainText(/Order ORD-\w+ submitted/);
+  return /ORD-\w+/.exec(await message.innerText())![0];
+}
+
+/** The order's row in the blotter. */
+export function row(page: Page, orderId: string) {
+  return page.getByRole("row").filter({ has: page.getByRole("cell", { name: orderId, exact: true }) });
+}
+
+/** The rows of the trades made from an order's fills. */
+export function tradeRows(page: Page, orderId: string) {
+  return page.getByRole("row").filter({ hasText: `${orderId}-` });
+}
+
+export async function expectStatus(page: Page, orderId: string, status: string) {
+  await expect(row(page, orderId).getByText(status, { exact: true })).toBeVisible();
+}
+
+export function detail(page: Page) {
+  return page.getByRole("region", { name: "Order detail" });
+}
+
+/** Enter an order, open it and accept it, so that it can be filled. */
+export async function workingOrder(page: Page, terms: OrderTerms): Promise<string> {
+  const id = await enterOrder(page, terms);
+  await row(page, id).click();
+  await detail(page).getByRole("button", { name: "Accept Order" }).click();
+  await expectStatus(page, id, "Working");
+  return id;
+}
+
+/** Draft a proposal the way an AI agent does: through the API, as its own user. */
+export async function propose(
+  request: APIRequestContext,
+  terms: Partial<OrderTerms> = {},
+  proposedBy = "ai-agent",
+): Promise<string> {
+  const response = await request.post("/api/v1/proposals", {
+    headers: { "X-User-Id": proposedBy },
+    data: {
+      ...GAS_ORDER,
+      ...terms,
+      source_text: "can you get me 10,000 mmbtu of hub for jan 28 at 3.45?",
+      rationale: "Read 'hub' as Henry Hub.",
+    },
+  });
+  expect(response.status()).toBe(201);
+  return ((await response.json()) as { proposal_id: string }).proposal_id;
+}
+
+export async function getJson<T>(request: APIRequestContext, path: string): Promise<T> {
+  const response = await request.get(path, { headers: { "X-User-Id": "demo" } });
+  expect(response.ok()).toBe(true);
+  return (await response.json()) as T;
+}

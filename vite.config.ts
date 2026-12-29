@@ -3,6 +3,9 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 
+// Where the dev server finds the API; the browser tests run their own on another port
+const apiTarget = process.env.API_PROXY_TARGET ?? "http://localhost:8000";
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
@@ -14,11 +17,11 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": {
-        target: "http://localhost:8000",
+        target: apiTarget,
         changeOrigin: true,
       },
       "/ws": {
-        target: "ws://localhost:8000",
+        target: apiTarget.replace(/^http/, "ws"),
         ws: true,
       },
     },

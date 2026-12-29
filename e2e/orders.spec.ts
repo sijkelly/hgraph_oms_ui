@@ -1,0 +1,164 @@
+import { expect, test } from "@playwright/test";
+import {
+  detail,
+  enterOrder,
+  expectStatus,
+  fillTicket,
+  GAS_ORDER,
+  getJson,
+  openAs,
+  row,
+  tradeRows,
+  workingOrder,
+} from "./helpers";
+
+test("an order goes from entry to booked trades", async ({ page }) => {
+  await openAs(page, "demo", "/orders");
+  const id = await enterOrder(page, GAS_ORDER);
+  await expect(page.getByLabel("Instrument")).toHaveValue("");
+  await expectStatus(page, id, "Pending");
+
+  await row(page, id).click();
+  await detail(page).getByRole("button", { name: "Accept Order" }).click();
+  await expectStatus(page, id, "Working");
+
+  await detail(page).getByLabel("Filled quantity").fill("4000");
+  await detail(page).getByLabel("Fill price").fill("3.40");
+  await detail(page).getByRole("button", { name: "Record Fill" }).click();
+  await expectStatus(page, id, "Partially Filled");
+
+  // The form now offers what is left, at the order's price
+  await expect(detail(page).getByLabel("Filled quantity")).toHaveValue("6000");
+  await expect(detail(page).getByLabel("Fill price")).toHaveValue("3.45");
+  await detail(page).getByRole("button", { name: "Record Fill" }).click();
+  await expect(detail(page).getByRole("button", { name: "Record Fill" })).toHaveCount(0);
+  await expect(detail(page)).toContainText("Average Fill Price3.43");
+  await expect(detail(page).getByRole("row").filter({ hasText: "Booked" })).toHaveCount(2);
+
+  await page.getByRole("link", { name: "Trades" }).click();
+  const trades = tradeRows(page, id);
+  await expect(trades).toHaveCount(2);
+  await expect(trades.first()).toContainText("6000 MMBtu"); // latest first
+  for (const trade of await trades.all()) {
+    await expect(trade).toContainText("Booked");
+    await expect(trade).toContainText("Henry Hub Natural Gas");
+  }
+});
+
+test("an order over the credit limit is shown as refused, and stays in the form", async ({ page }) => {
+  await openAs(page, "demo", "/orders");
+  await fillTicket(page, { ...GAS_ORDER, quantity: "100000000" });
+  await page.getByRole("button", { name: "Submit Order" }).click();
+
+  await expect(page.getByRole("alert")).toContainText(/Order not submitted: .*credit/i);
+  await expect(page.getByText(/ORD-\w+ submitted/)).toHaveCount(0);
+  await expect(page.getByLabel("Quantity")).toHaveValue("100000000");
+  await expect(page.getByRole("row").filter({ hasText: "100000000 MMBtu" })).toContainText("Rejected");
+});
+
+test("a fill the API refuses shows why, and can be corrected", async ({ page }) => {
+  await openAs(page, "demo", "/orders");
+  const id = await workingOrder(page, GAS_ORDER);
+
+  await detail(page).getByLabel("Filled quantity").fill("10001");
+  await detail(page).getByRole("button", { name: "Record Fill" }).click();
+  await expect(page.getByRole("alert")).toContainText("exceeds remaining quantity");
+
+  await detail(page).getByLabel("Filled quantity").fill("10000");
+  await detail(page).getByRole("button", { name: "Record Fill" }).click();
+  await expectStatus(page, id, "Filled");
+});
+
+test("trying again after a lost answer does not record a fill twice", async ({ page, request }) => {
+  await openAs(page, "demo", "/orders");
+  const id = await workingOrder(page, GAS_ORDER);
+
+  // The API records the first fill, but its answer never reaches the browser
+  await page.route("**/fills", async (route) => {
+    await route.fetch();
+    await route.abort();
+  }, { times: 1 });
+  await detail(page).getByLabel("Filled quantity").fill("4000");
+  await detail(page).getByRole("button", { name: "Record Fill" }).click();
+  await expect(page.getByRole("alert")).toContainText("Check whether the change was made");
+
+  await detail(page).getByRole("button", { name: "Record Fill" }).click();
+  await expect(detail(page).getByRole("status")).toContainText("not recorded again");
+  await expect(detail(page).getByLabel("Filled quantity")).toHaveValue("6000");
+  const order = await getJson<{ filled_quantity: string }>(request, `/api/v1/orders/${id}`);
+  expect(order.filled_quantity).toBe("4000");
+});
+
+test("an open order can be amended, then cancelled after a part fill", async ({ page }) => {
+  await openAs(page, "demo", "/orders");
+  const id = await workingOrder(page, GAS_ORDER);
+
+  await detail(page).getByRole("button", { name: "Amend" }).click();
+  await detail(page).getByLabel("New quantity").fill("12000");
+  await detail(page).getByLabel("New price").fill("3.5");
+  await detail(page).getByRole("button", { name: "Save Amendment" }).click();
+  await expect(row(page, id)).toContainText("12000 MMBtu");
+  await expect(row(page, id)).toContainText("3.5");
+
+  await detail(page).getByLabel("Filled quantity").fill("2000");
+  await detail(page).getByRole("button", { name: "Record Fill" }).click();
+  await expectStatus(page, id, "Partially Filled");
+  await detail(page).getByRole("button", { name: "Cancel Order" }).click();
+  await expectStatus(page, id, "Cancelled");
+});
+
+test("a market order can be entered and filled at a price", async ({ page }) => {
+  await openAs(page, "demo", "/orders");
+  const id = await workingOrder(page, { ...GAS_ORDER, order_type: "Market", price: "" });
+  await expect(detail(page).getByRole("button", { name: "Record Fill" })).toBeDisabled();
+  await detail(page).getByLabel("Fill price").fill("3.41");
+  await detail(page).getByRole("button", { name: "Record Fill" }).click();
+  await expectStatus(page, id, "Filled");
+});
+
+test("a trade that cannot be booked is shown as failed, with the reason", async ({ page }) => {
+  await openAs(page, "demo", "/orders");
+  const id = await workingOrder(page, { ...GAS_ORDER, instrument: "Unlisted Gas" });
+  await detail(page).getByRole("button", { name: "Record Fill" }).click();
+  await expect(detail(page)).toContainText("not in the product reference data");
+
+  await page.getByRole("link", { name: "Trades" }).click();
+  await page.getByRole("button", { name: /Failed to book/ }).click();
+  await expect(tradeRows(page, id)).toContainText("Failed");
+  await page.getByRole("button", { name: /^Booked/ }).click();
+  await expect(tradeRows(page, id)).toHaveCount(0);
+});
+
+test("a user without permission to trade sees why the order was refused", async ({ page }) => {
+  await openAs(page, "sales1", "/orders");
+  await fillTicket(page, GAS_ORDER);
+  await page.getByRole("button", { name: "Submit Order" }).click();
+  await expect(page.getByRole("alert")).toContainText("lacks permission");
+});
+
+test("the parser's warnings are shown, and nothing is kept from an earlier order", async ({ page }) => {
+  // A stand-in for the parser: the real one calls the Claude API, which costs money
+  await page.route("**/parse-nlp", (route) =>
+    route.fulfill({
+      json: {
+        instrument: { value: "WTI Crude Oil", confidence: 0.9 },
+        side: { value: "Sell", confidence: 0.95 },
+        quantity: { value: "5000", confidence: 0.9 },
+        unit: { value: "bbl", confidence: 0.9 },
+        order_type: { value: "Limit", confidence: 0.6 },
+        notes: null,
+        warnings: ["A Limit order needs a price"],
+        raw_text: "sell 5000 bbl wti",
+      },
+    }),
+  );
+  await openAs(page, "demo", "/orders");
+  await fillTicket(page, GAS_ORDER);
+  await page.getByRole("button", { name: "Paste Chat" }).click();
+  await page.getByRole("textbox").fill("sell 5000 bbl wti");
+  await page.getByRole("button", { name: "Parse Order" }).click();
+
+  await expect(page.getByText("A Limit order needs a price")).toBeVisible();
+  await expect(page.getByLabel("Unit")).toHaveValue("bbl");
+  await expect(page.getByLabel("Counterparty")).toHaveValue("");
+});
