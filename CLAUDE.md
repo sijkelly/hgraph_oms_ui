@@ -83,7 +83,7 @@ npm run electron:build
 The Playwright tests in `e2e/` drive the app against the real API, from order entry to booked trade. They start the
 API and a dev server themselves, on ports 8010 and 5183, with a new database in a temporary directory and
 entitlements enforced. A second API on port 8011 has credit overrides and limit extensions switched on;
-`e2e/credit.spec.ts` sends its requests there. They never call the Claude API or Kafka.
+`e2e/credit.spec.ts` sends its requests there. They never call an AI model or Kafka.
 
 They need the backend set up beside this repository (`uv sync --extra dev` in `../hgraph_platform_tools`; set
 `HGRAPH_BACKEND_DIR` if it is elsewhere) and, once, `npx playwright install chromium`.
@@ -145,7 +145,7 @@ hgraph_oms_ui/
     │   │   ├── OrderFields.ts         # Shared types, constants, parser result -> form
     │   │   ├── StructuredOrderForm.tsx # Full form with confidence indicators
     │   │   ├── ChatPasteEntry.tsx     # Paste + parse mode
-    │   │   ├── NLPOrderEntry.tsx      # Natural language with debounced parsing
+    │   │   ├── NLPOrderEntry.tsx      # Natural language, read when submitted
     │   │   ├── OrderTicket.tsx        # Tabbed container (3 entry modes)
     │   │   ├── OrderBlotter.tsx       # Order table with status colors + cancel
     │   │   ├── SubmittedNotice.tsx    # What happens next to an order just entered
