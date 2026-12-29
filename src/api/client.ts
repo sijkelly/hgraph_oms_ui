@@ -28,14 +28,38 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   _onUnauthorized = handler;
 }
 
+/** The reason in an API error body: FastAPI sends `{"detail": "..."}`. */
+function errorDetail(status: number, body: string): string {
+  try {
+    const { detail } = JSON.parse(body) as { detail?: unknown };
+    if (typeof detail === "string" && detail) return detail;
+  } catch { /* not JSON: fall through */ }
+  return `The server answered with an error (${status})`;
+}
+
 /** An API error, with the HTTP status so callers can tell "not found" from "not allowed". */
 export class ApiError extends Error {
   status: number;
 
   constructor(status: number, body: string) {
-    super(`API ${status}: ${body}`);
+    super(errorDetail(status, body));
     this.status = status;
   }
+}
+
+/**
+ * Whether the server definitely refused a request. If not (no answer, or a server error), the
+ * request may still have taken effect, so repeating it blindly could apply it twice.
+ */
+export function wasRefused(error: unknown): boolean {
+  return error instanceof ApiError && error.status < 500;
+}
+
+/** A message for the user about a failed change. */
+export function describeError(error: unknown): string {
+  if (wasRefused(error)) return (error as ApiError).message;
+  const reason = error instanceof ApiError ? error.message : "No answer from the server";
+  return `${reason}. Check whether the change was made before trying again.`;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

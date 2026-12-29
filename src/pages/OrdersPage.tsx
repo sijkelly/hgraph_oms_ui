@@ -1,75 +1,51 @@
 import { useState } from "react";
-import type { Order } from "@/api/types";
-import type { OrderFormData } from "@/components/orders/OrderFields";
-import { useOrders, useCreateOrder, useCancelOrder, useUpdateOrderStatus } from "@/api/hooks";
+import { describeError } from "@/api/client";
+import { useOrders, useCancelOrder } from "@/api/hooks";
 import OrderTicket from "@/components/orders/OrderTicket";
 import OrderBlotter from "@/components/orders/OrderBlotter";
 import OrderDetailPanel from "@/components/orders/OrderDetailPanel";
 import Card from "@/components/shared/Card";
+import Notice from "@/components/shared/Notice";
 
 export default function OrdersPage() {
-  const { data: orders = [], isLoading } = useOrders();
-  const createOrder = useCreateOrder();
+  const { data: orders = [], isLoading, error } = useOrders();
   const cancelOrder = useCancelOrder();
-  const updateStatus = useUpdateOrderStatus();
-  const [selected, setSelected] = useState<Order | null>(null);
-
-  function handleSubmit(data: OrderFormData) {
-    createOrder.mutate({
-      instrument: data.instrument,
-      side: data.side,
-      quantity: data.quantity,
-      unit: data.unit,
-      price: data.price,
-      counterparty: data.counterparty,
-      delivery_period: data.delivery_period,
-      order_type: data.order_type,
-      portfolio: data.portfolio,
-      book: data.book,
-    });
-  }
-
-  function handleCancel(orderId: string) {
-    cancelOrder.mutate(orderId);
-    if (selected?.order_id === orderId) setSelected(null);
-  }
-
-  function handleAmend(orderId: string, status: string) {
-    updateStatus.mutate({ orderId, status });
-  }
+  // Hold the ID, not the order, so the panel follows the order as it changes
+  const [selectedId, setSelectedId] = useState("");
+  const selected = orders.find((o) => o.order_id === selectedId);
 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-slate-900">Order Entry</h1>
 
-      <OrderTicket onSubmit={handleSubmit} />
+      <OrderTicket />
 
-      {createOrder.isError && (
-        <div className="rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-          {createOrder.error.message}
-        </div>
+      {cancelOrder.isError && (
+        <Notice tone="error">
+          Order {cancelOrder.variables} not cancelled: {describeError(cancelOrder.error)}
+        </Notice>
+      )}
+
+      {selected && (
+        <OrderDetailPanel
+          key={selected.order_id}
+          order={selected}
+          onClose={() => setSelectedId("")}
+        />
       )}
 
       <Card title={`Order Blotter (${orders.length})`}>
+        {error && <Notice tone="error">Orders could not be refreshed: {error.message}</Notice>}
         {isLoading ? (
           <p className="text-sm text-slate-500 py-4">Loading orders...</p>
         ) : (
           <OrderBlotter
             orders={orders}
-            onSelect={setSelected}
-            onCancel={handleCancel}
+            onSelect={(order) => setSelectedId(order.order_id)}
+            onCancel={(orderId) => cancelOrder.mutate(orderId)}
           />
         )}
       </Card>
-
-      {selected && (
-        <OrderDetailPanel
-          order={selected}
-          onClose={() => setSelected(null)}
-          onCancel={handleCancel}
-          onAmend={handleAmend}
-        />
-      )}
     </div>
   );
 }

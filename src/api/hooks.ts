@@ -12,6 +12,9 @@ import type {
   Portfolio,
   Book,
   Order,
+  OrderProposal,
+  OrderRequest,
+  Trade,
   NLPParseResponse,
   UserEntitlements,
   PermissionCheck,
@@ -121,33 +124,117 @@ export function useOrders() {
   });
 }
 
-export function useCreateOrder() {
+/**
+ * Refresh everything an order change can affect. Used after failures too: a refused order is
+ * still recorded (as Rejected), and a request that got no answer may have taken effect.
+ */
+function useRefreshOrders() {
   const qc = useQueryClient();
+  return () =>
+    Promise.all(
+      ["orders", "trades", "proposals"].map((key) => qc.invalidateQueries({ queryKey: [key] })),
+    );
+}
+
+export function useCreateOrder() {
+  const refresh = useRefreshOrders();
   return useMutation({
-    mutationFn: (data: Record<string, string>) =>
-      post<Order>("/api/v1/orders", data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+    mutationFn: (data: OrderRequest) => post<Order>("/api/v1/orders", data),
+    onSettled: () => void refresh(),
   });
 }
 
-export function useUpdateOrderStatus() {
-  const qc = useQueryClient();
+/** Accept (Working) or reject a pending order. */
+export function useDecideOrder() {
+  const refresh = useRefreshOrders();
   return useMutation({
-    mutationFn: ({ orderId, status, filledQuantity }: { orderId: string; status: string; filledQuantity?: string }) =>
-      patch<Order>(`/api/v1/orders/${encodeURIComponent(orderId)}`, {
-        status,
-        filled_quantity: filledQuantity ?? "",
+    mutationFn: ({ orderId, status }: { orderId: string; status: "Working" | "Rejected" }) =>
+      patch<Order>(`/api/v1/orders/${encodeURIComponent(orderId)}`, { status }),
+    onSettled: () => void refresh(),
+  });
+}
+
+/** Change an open order's quantity and/or price; fields left out keep their value. */
+export function useAmendOrder() {
+  const refresh = useRefreshOrders();
+  return useMutation({
+    mutationFn: ({ orderId, ...changes }: { orderId: string; quantity?: string; price?: string }) =>
+      patch<Order>(`/api/v1/orders/${encodeURIComponent(orderId)}`, changes),
+    onSettled: () => void refresh(),
+  });
+}
+
+/** Record one execution. The API refuses a repeated `fillId`, so a retry cannot double-count. */
+export function useFillOrder() {
+  const refresh = useRefreshOrders();
+  return useMutation({
+    mutationFn: (fill: { orderId: string; quantity: string; price: string; fillId: string }) =>
+      post<Order>(`/api/v1/orders/${encodeURIComponent(fill.orderId)}/fills`, {
+        quantity: fill.quantity,
+        price: fill.price,
+        fill_id: fill.fillId,
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+    onSettled: () => void refresh(),
   });
 }
 
 export function useCancelOrder() {
-  const qc = useQueryClient();
+  const refresh = useRefreshOrders();
   return useMutation({
     mutationFn: (orderId: string) =>
       post<Order>(`/api/v1/orders/${encodeURIComponent(orderId)}/cancel`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+    onSettled: () => void refresh(),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Trades
+// ---------------------------------------------------------------------------
+
+export function useTrades() {
+  return useQuery({
+    queryKey: ["trades"],
+    queryFn: () => get<Trade[]>("/api/v1/trades"),
+    refetchInterval: 5_000,
+  });
+}
+
+export function useOrderTrades(orderId: string) {
+  return useQuery({
+    queryKey: ["trades", orderId],
+    queryFn: () => get<Trade[]>(`/api/v1/orders/${encodeURIComponent(orderId)}/trades`),
+    refetchInterval: 5_000,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Proposals
+// ---------------------------------------------------------------------------
+
+export function useProposals() {
+  return useQuery({
+    queryKey: ["proposals"],
+    queryFn: () => get<OrderProposal[]>("/api/v1/proposals"),
+    refetchInterval: 5_000,
+  });
+}
+
+/** Submit the proposed order as the signed-in user. */
+export function useConfirmProposal() {
+  const refresh = useRefreshOrders();
+  return useMutation({
+    mutationFn: (proposalId: string) =>
+      post<Order>(`/api/v1/proposals/${encodeURIComponent(proposalId)}/confirm`),
+    onSettled: () => void refresh(),
+  });
+}
+
+export function useDismissProposal() {
+  const refresh = useRefreshOrders();
+  return useMutation({
+    mutationFn: ({ proposalId, reason }: { proposalId: string; reason: string }) =>
+      post<OrderProposal>(`/api/v1/proposals/${encodeURIComponent(proposalId)}/dismiss`, { reason }),
+    onSettled: () => void refresh(),
   });
 }
 
@@ -176,7 +263,7 @@ export function usePermissionCheck(userId: string, action: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Orders
+// Order parsing
 // ---------------------------------------------------------------------------
 
 export function useParseNLP() {

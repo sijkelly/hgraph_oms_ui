@@ -1,0 +1,56 @@
+/**
+ * Shared order field state and types used across all three entry modes.
+ */
+
+import type { NLPParseResponse, OrderRequest, OrderStatus } from "@/api/types";
+
+/** What the API takes for a new order. */
+export type OrderFormData = OrderRequest;
+
+export const EMPTY_ORDER: OrderFormData = {
+  instrument: "",
+  side: "",
+  quantity: "",
+  unit: "",
+  price: "",
+  counterparty: "",
+  delivery_period: "",
+  order_type: "Limit",
+  portfolio: "",
+  book: "",
+};
+
+/** Orders that are still open: the ones the API lets a user amend or cancel. */
+export const OPEN_STATUSES: ReadonlySet<OrderStatus> = new Set(["Pending", "Working", "Partially Filled"]);
+
+export const SIDE_OPTIONS = ["Buy", "Sell"];
+export const ORDER_TYPE_OPTIONS = ["Limit", "Market"];
+export const UNIT_OPTIONS = ["MMBtu", "MWh", "MW", "bbl"];
+
+/** The outcome of parsing free text, ready for a person to review in the form. */
+export interface ParsedOrder {
+  data: OrderFormData;
+  confidences: Record<string, number>;
+  warnings: string[];
+  notes: string;
+}
+
+/** Fields the text did not mention are left blank, never carried over from an earlier order. */
+export function toParsedOrder(parsed: NLPParseResponse): ParsedOrder {
+  const data = { ...EMPTY_ORDER };
+  const confidences: Record<string, number> = {};
+
+  for (const field of Object.keys(EMPTY_ORDER) as (keyof OrderFormData)[]) {
+    const entry = parsed[field];
+    if (entry) {
+      data[field] = entry.value;
+      confidences[field] = entry.confidence;
+    }
+  }
+  return { data, confidences, warnings: parsed.warnings ?? [], notes: parsed.notes ?? "" };
+}
+
+/** What is left to fill, without floating-point noise such as 0.30000000000000004. */
+export function remainingQuantity(order: { quantity: string; filled_quantity: string }): string {
+  return String(Number((Number(order.quantity) - Number(order.filled_quantity)).toPrecision(12)));
+}

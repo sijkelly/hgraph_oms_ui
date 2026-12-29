@@ -1,3 +1,4 @@
+import { useEntities } from "@/api/hooks";
 import type { OrderFormData } from "./OrderFields";
 import { SIDE_OPTIONS, ORDER_TYPE_OPTIONS, UNIT_OPTIONS } from "./OrderFields";
 
@@ -5,6 +6,11 @@ interface StructuredOrderFormProps {
   data: OrderFormData;
   onChange: (data: OrderFormData) => void;
   confidences?: Record<string, number>;
+}
+
+/** Include a parsed value that is not a usual option, so the form never hides what would be sent. */
+function withCurrent(options: string[], current: string): string[] {
+  return !current || options.includes(current) ? options : [...options, current];
 }
 
 function fieldClass(confidence?: number): string {
@@ -35,27 +41,38 @@ export default function StructuredOrderForm({
   onChange,
   confidences,
 }: StructuredOrderFormProps) {
+  // Suggestions only: the counterparty must be the exact symbol, and the API checks it
+  const { data: entities = [] } = useEntities();
+
   function set(field: keyof OrderFormData, value: string) {
     onChange({ ...data, [field]: value });
   }
 
+  function setOrderType(orderType: string) {
+    // The API refuses a market order that carries a price
+    onChange({ ...data, order_type: orderType, price: orderType === "Market" ? "" : data.price });
+  }
+
+  const isMarket = data.order_type === "Market";
+
   const inputCls =
-    "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500";
+    "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50";
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {/* Side */}
       <div>
-        <label className="block text-xs font-medium text-slate-600 mb-1">
+        <label htmlFor="order-side" className="block text-xs font-medium text-slate-600 mb-1">
           Side <ConfidenceDot confidence={confidences?.side} />
         </label>
         <select
+          id="order-side"
           value={data.side}
           onChange={(e) => set("side", e.target.value)}
           className={`${inputCls} ${fieldClass(confidences?.side)}`}
         >
           <option value="">Select...</option>
-          {SIDE_OPTIONS.map((s) => (
+          {withCurrent(SIDE_OPTIONS, data.side).map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
@@ -63,12 +80,13 @@ export default function StructuredOrderForm({
 
       {/* Instrument */}
       <div className="lg:col-span-2">
-        <label className="block text-xs font-medium text-slate-600 mb-1">
+        <label htmlFor="order-instrument" className="block text-xs font-medium text-slate-600 mb-1">
           Instrument <ConfidenceDot confidence={confidences?.instrument} />
         </label>
         <input
           type="text"
           placeholder="e.g. Henry Hub Natural Gas"
+          id="order-instrument"
           value={data.instrument}
           onChange={(e) => set("instrument", e.target.value)}
           className={`${inputCls} ${fieldClass(confidences?.instrument)}`}
@@ -77,12 +95,13 @@ export default function StructuredOrderForm({
 
       {/* Quantity */}
       <div>
-        <label className="block text-xs font-medium text-slate-600 mb-1">
+        <label htmlFor="order-quantity" className="block text-xs font-medium text-slate-600 mb-1">
           Quantity <ConfidenceDot confidence={confidences?.quantity} />
         </label>
         <input
           type="text"
           placeholder="50000"
+          id="order-quantity"
           value={data.quantity}
           onChange={(e) => set("quantity", e.target.value)}
           className={`${inputCls} ${fieldClass(confidences?.quantity)}`}
@@ -91,16 +110,17 @@ export default function StructuredOrderForm({
 
       {/* Unit */}
       <div>
-        <label className="block text-xs font-medium text-slate-600 mb-1">
+        <label htmlFor="order-unit" className="block text-xs font-medium text-slate-600 mb-1">
           Unit <ConfidenceDot confidence={confidences?.unit} />
         </label>
         <select
+          id="order-unit"
           value={data.unit}
           onChange={(e) => set("unit", e.target.value)}
           className={`${inputCls} ${fieldClass(confidences?.unit)}`}
         >
           <option value="">Select...</option>
-          {UNIT_OPTIONS.map((u) => (
+          {withCurrent(UNIT_OPTIONS, data.unit).map((u) => (
             <option key={u} value={u}>{u}</option>
           ))}
         </select>
@@ -108,12 +128,14 @@ export default function StructuredOrderForm({
 
       {/* Price */}
       <div>
-        <label className="block text-xs font-medium text-slate-600 mb-1">
+        <label htmlFor="order-price" className="block text-xs font-medium text-slate-600 mb-1">
           Price <ConfidenceDot confidence={confidences?.price} />
         </label>
         <input
           type="text"
-          placeholder="3.45 or market"
+          placeholder={isMarket ? "None: market order" : "3.45"}
+          disabled={isMarket && !data.price}
+          id="order-price"
           value={data.price}
           onChange={(e) => set("price", e.target.value)}
           className={`${inputCls} ${fieldClass(confidences?.price)}`}
@@ -122,15 +144,16 @@ export default function StructuredOrderForm({
 
       {/* Order Type */}
       <div>
-        <label className="block text-xs font-medium text-slate-600 mb-1">
+        <label htmlFor="order-order_type" className="block text-xs font-medium text-slate-600 mb-1">
           Order Type <ConfidenceDot confidence={confidences?.order_type} />
         </label>
         <select
+          id="order-order_type"
           value={data.order_type}
-          onChange={(e) => set("order_type", e.target.value)}
+          onChange={(e) => setOrderType(e.target.value)}
           className={`${inputCls} ${fieldClass(confidences?.order_type)}`}
         >
-          {ORDER_TYPE_OPTIONS.map((t) => (
+          {withCurrent(ORDER_TYPE_OPTIONS, data.order_type).map((t) => (
             <option key={t} value={t}>{t}</option>
           ))}
         </select>
@@ -138,26 +161,34 @@ export default function StructuredOrderForm({
 
       {/* Counterparty */}
       <div>
-        <label className="block text-xs font-medium text-slate-600 mb-1">
+        <label htmlFor="order-counterparty" className="block text-xs font-medium text-slate-600 mb-1">
           Counterparty <ConfidenceDot confidence={confidences?.counterparty} />
         </label>
         <input
           type="text"
-          placeholder="ACME"
+          placeholder="Choose or type a symbol"
+          list="order-counterparties"
+          id="order-counterparty"
           value={data.counterparty}
           onChange={(e) => set("counterparty", e.target.value)}
           className={`${inputCls} ${fieldClass(confidences?.counterparty)}`}
         />
+        <datalist id="order-counterparties">
+          {entities.map((entity) => (
+            <option key={entity.symbol} value={entity.symbol}>{entity.name}</option>
+          ))}
+        </datalist>
       </div>
 
       {/* Delivery Period */}
       <div>
-        <label className="block text-xs font-medium text-slate-600 mb-1">
+        <label htmlFor="order-delivery_period" className="block text-xs font-medium text-slate-600 mb-1">
           Delivery Period <ConfidenceDot confidence={confidences?.delivery_period} />
         </label>
         <input
           type="text"
           placeholder="January 2026"
+          id="order-delivery_period"
           value={data.delivery_period}
           onChange={(e) => set("delivery_period", e.target.value)}
           className={`${inputCls} ${fieldClass(confidences?.delivery_period)}`}
@@ -166,12 +197,13 @@ export default function StructuredOrderForm({
 
       {/* Portfolio */}
       <div>
-        <label className="block text-xs font-medium text-slate-600 mb-1">
+        <label htmlFor="order-portfolio" className="block text-xs font-medium text-slate-600 mb-1">
           Portfolio <ConfidenceDot confidence={confidences?.portfolio} />
         </label>
         <input
           type="text"
           placeholder="GAS-TRADING"
+          id="order-portfolio"
           value={data.portfolio}
           onChange={(e) => set("portfolio", e.target.value)}
           className={`${inputCls} ${fieldClass(confidences?.portfolio)}`}
@@ -180,29 +212,16 @@ export default function StructuredOrderForm({
 
       {/* Book */}
       <div>
-        <label className="block text-xs font-medium text-slate-600 mb-1">
+        <label htmlFor="order-book" className="block text-xs font-medium text-slate-600 mb-1">
           Book <ConfidenceDot confidence={confidences?.book} />
         </label>
         <input
           type="text"
           placeholder="GAS-BOOK-1"
+          id="order-book"
           value={data.book}
           onChange={(e) => set("book", e.target.value)}
           className={`${inputCls} ${fieldClass(confidences?.book)}`}
-        />
-      </div>
-
-      {/* Notes */}
-      <div className="md:col-span-2 lg:col-span-3">
-        <label className="block text-xs font-medium text-slate-600 mb-1">
-          Notes
-        </label>
-        <textarea
-          rows={2}
-          placeholder="Additional notes..."
-          value={data.notes}
-          onChange={(e) => set("notes", e.target.value)}
-          className={inputCls}
         />
       </div>
     </div>

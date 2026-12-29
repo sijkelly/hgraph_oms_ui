@@ -1,92 +1,122 @@
-import type { Order, OrderStatus } from "@/api/types";
+import { useState } from "react";
 import { X } from "lucide-react";
+import { describeError } from "@/api/client";
+import { useCancelOrder, useDecideOrder, useOrderTrades } from "@/api/hooks";
+import type { Order } from "@/api/types";
+import Field from "@/components/shared/Field";
+import Notice from "@/components/shared/Notice";
+import { dangerButton, primaryButton, secondaryButton } from "@/components/shared/styles";
+import TradeTable from "@/components/trades/TradeTable";
+import AmendForm from "./AmendForm";
+import FillForm from "./FillForm";
+import { OPEN_STATUSES } from "./OrderFields";
 
 interface OrderDetailPanelProps {
   order: Order;
   onClose: () => void;
-  onCancel?: (orderId: string) => void;
-  onAmend?: (orderId: string, status: string) => void;
 }
 
-const cancellable = new Set<OrderStatus>(["Pending", "Working"]);
-const amendableStatuses: OrderStatus[] = ["Pending", "Working", "Filled", "Partially Filled", "Rejected", "Cancelled"];
+export default function OrderDetailPanel({ order, onClose }: OrderDetailPanelProps) {
+  const [amending, setAmending] = useState(false);
+  const decideOrder = useDecideOrder();
+  const cancelOrder = useCancelOrder();
+  const trades = useOrderTrades(order.order_id);
 
-export default function OrderDetailPanel({ order, onClose, onCancel, onAmend }: OrderDetailPanelProps) {
-  const canCancel = cancellable.has(order.status);
+  const isPending = order.status === "Pending";
+  const isOpen = OPEN_STATUSES.has(order.status);
+  const isFillable = isOpen && !isPending;
+  const busy = decideOrder.isPending || cancelOrder.isPending;
+  const failure = decideOrder.error ?? cancelOrder.error;
+
+  function decide(status: "Working" | "Rejected") {
+    cancelOrder.reset();
+    decideOrder.mutate({ orderId: order.order_id, status });
+  }
+
+  function cancel() {
+    decideOrder.reset();
+    cancelOrder.mutate(order.order_id);
+  }
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
+    <section
+      aria-label="Order detail"
+      className="rounded-lg border border-slate-200 bg-white shadow-sm"
+    >
       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
         <h3 className="text-sm font-semibold text-slate-900">
           Order Detail — {order.order_id}
         </h3>
         <button
           onClick={onClose}
+          aria-label="Close order detail"
           className="text-slate-400 hover:text-slate-600"
         >
           <X size={16} />
         </button>
       </div>
-      <div className="p-4 grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+
+      <dl className="p-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+        <Field label="Status" value={order.status} />
         <Field label="Side" value={order.side} />
         <Field label="Instrument" value={order.instrument} />
         <Field label="Quantity" value={`${order.quantity} ${order.unit}`} />
-        <Field label="Price" value={order.price} />
         <Field label="Order Type" value={order.order_type} />
+        <Field label="Price" value={order.price} />
+        <Field label="Filled" value={order.filled_quantity} />
+        <Field label="Average Fill Price" value={order.average_price} />
         <Field label="Counterparty" value={order.counterparty} />
         <Field label="Delivery Period" value={order.delivery_period} />
-        <Field label="Portfolio" value={order.portfolio || "\u2014"} />
-        <Field label="Book" value={order.book || "\u2014"} />
-        <Field label="Status" value={order.status} />
-        <Field label="Filled" value={order.filled_quantity || "\u2014"} />
+        <Field label="Portfolio" value={order.portfolio} />
+        <Field label="Book" value={order.book} />
+        <Field label="Entered By" value={order.created_by} />
         <Field label="Created" value={new Date(order.created_at).toLocaleString()} />
+        <Field label="Last Changed By" value={order.updated_by} />
         <Field label="Updated" value={new Date(order.updated_at).toLocaleString()} />
-      </div>
+      </dl>
 
-      {(onCancel || onAmend) && (
-        <div className="border-t border-slate-200 px-4 py-3 flex gap-2">
-          {onAmend && (
-            <select
-              defaultValue=""
-              onChange={(e) => {
-                if (e.target.value) {
-                  onAmend(order.order_id, e.target.value);
-                  e.target.value = "";
-                }
-              }}
-              className="text-sm border border-slate-300 rounded-md px-2 py-1.5 text-slate-700 bg-white"
-            >
-              <option value="" disabled>
-                Change status...
-              </option>
-              {amendableStatuses
-                .filter((s) => s !== order.status)
-                .map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-            </select>
-          )}
-          {onCancel && canCancel && (
-            <button
-              onClick={() => onCancel(order.order_id)}
-              className="text-sm px-3 py-1.5 rounded-md bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 font-medium"
-            >
+      {order.reason && (
+        <p className="px-4 pb-4 text-sm text-red-700">
+          <span className="font-medium">Reason:</span> {order.reason}
+        </p>
+      )}
+
+      {isOpen && (
+        <div className="border-t border-slate-200 p-4 space-y-4">
+          {isFillable && <FillForm order={order} />}
+          {amending && <AmendForm order={order} onDone={() => setAmending(false)} />}
+
+          <div className="flex flex-wrap gap-2">
+            {isPending && (
+              <>
+                <button onClick={() => decide("Working")} disabled={busy} className={primaryButton}>
+                  Accept Order
+                </button>
+                <button onClick={() => decide("Rejected")} disabled={busy} className={dangerButton}>
+                  Reject Order
+                </button>
+              </>
+            )}
+            {!amending && (
+              <button onClick={() => setAmending(true)} className={secondaryButton}>
+                Amend
+              </button>
+            )}
+            <button onClick={cancel} disabled={busy} className={dangerButton}>
               Cancel Order
             </button>
-          )}
+          </div>
+
+          {failure && <Notice tone="error">Order not changed: {describeError(failure)}</Notice>}
         </div>
       )}
-    </div>
-  );
-}
 
-function Field({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs font-medium text-slate-500">{label}</dt>
-      <dd className="mt-0.5 text-slate-900">{value}</dd>
-    </div>
+      {trades.data && trades.data.length > 0 && (
+        <div className="border-t border-slate-200 p-4">
+          <h4 className="text-sm font-semibold text-slate-900 mb-2">Trades</h4>
+          <TradeTable trades={trades.data} orders={[order]} />
+        </div>
+      )}
+    </section>
   );
 }

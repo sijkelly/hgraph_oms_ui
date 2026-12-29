@@ -1,0 +1,64 @@
+"""Create the users and the counterparty that the browser tests need, and nothing else.
+
+Runs in the hgraph_platform_tools environment; see playwright.config.ts. The tests have their own
+data rather than the demo data, whose credit limits have fixed expiry dates.
+"""
+
+import os
+import sys
+
+from hg_oap.credit.credit_limit import CreditLimit, CreditLimitType, CreditStatus, CreditUtilization
+from hg_oap.parties.party import LegalEntity, PartyClassification
+from hgraph_entitlements import get_db_connection, initialize_db, update_user_role
+from hgraph_static_admin.credit_store import init_credit_db, upsert_credit_limit, upsert_credit_utilization
+from hgraph_static_admin.party_store import init_party_db, upsert_legal_entity
+
+COUNTERPARTY = "E2ECO"
+LIMIT = 50_000_000.0
+
+db_dir = sys.argv[1]
+os.makedirs(db_dir, exist_ok=True)
+
+party_db = os.path.join(db_dir, "party_data.db")
+init_party_db(party_db)
+upsert_legal_entity(
+    party_db,
+    LegalEntity(
+        symbol=COUNTERPARTY,
+        name="Browser Test Energy",
+        classification=PartyClassification.NON_FINANCIAL_END_USER,
+        lei="529900E2ECOENERGYLEI",
+        jurisdiction="US",
+    ),
+)
+
+credit_db = os.path.join(db_dir, "credit_data.db")
+init_credit_db(credit_db)
+upsert_credit_limit(
+    credit_db,
+    CreditLimit(
+        counterparty_symbol=COUNTERPARTY,
+        limit_type=CreditLimitType.TOTAL,
+        limit_amount=LIMIT,
+        limit_currency="USD",
+        status=CreditStatus.ACTIVE,
+    ),
+)
+upsert_credit_utilization(
+    credit_db,
+    CreditUtilization(
+        counterparty_symbol=COUNTERPARTY,
+        utilized_amount=0.0,
+        limit_amount=LIMIT,
+        available_amount=LIMIT,
+        utilization_percentage=0.0,
+        as_of_timestamp="2026-01-01T00:00:00+00:00",
+    ),
+)
+
+connection = get_db_connection()
+initialize_db(connection)
+update_user_role(connection, "demo", "Trader")
+update_user_role(connection, "admin", "Super User")
+update_user_role(connection, "sales1", "Sales")
+connection.close()
