@@ -35,6 +35,8 @@ export default function SSOCallback() {
           userId: me.user_id,
           displayName: token.displayName,
           token: token.accessToken,
+          refreshToken: token.refreshToken,
+          idToken: token.idToken,
           expiresAt: token.expiresAt,
         });
         navigate("/", { replace: true });

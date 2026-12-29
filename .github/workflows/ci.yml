@@ -75,6 +75,9 @@ jobs:
       - name: Browser tests
         run: npm run test:e2e
 
+      - name: Sign-in tests
+        run: npm run test:sso
+
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

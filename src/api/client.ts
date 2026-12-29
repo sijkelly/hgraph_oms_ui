@@ -10,12 +10,28 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 // Auth headers injected by AuthContext on sign-in/out
 let _userId = "";
 let _token = "";
+let _renewAt = 0;
+let _renew: (() => Promise<void>) | null = null;
 let _onUnauthorized: (() => void) | null = null;
 
 /** Called by AuthContext when auth state changes. */
 export function setAuthHeaders(userId: string, token: string) {
   _userId = userId;
   _token = token;
+}
+
+/**
+ * Called by AuthContext: get a new token with `renew` before using the current one after `renewAt`
+ * (epoch milliseconds). `null` if it cannot be renewed.
+ */
+export function setTokenRenewal(renew: (() => Promise<void>) | null, renewAt = 0) {
+  _renew = renew;
+  _renewAt = renewAt;
+}
+
+/** Renew the token if it is about to expire, so that nothing is sent with one the API will refuse. */
+export async function ensureFreshToken(): Promise<void> {
+  if (_renew && Date.now() >= _renewAt) await _renew();
 }
 
 /** The bearer token in use, if any (the WebSocket client sends it too). */
@@ -71,6 +87,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   // With a token, the API takes the user from it; X-User-Id is only for development mode.
   // A caller may pass its own Authorization header (sign-in does, before a session exists).
   if (!headers["Authorization"]) {
+    await ensureFreshToken();
     if (_token) headers["Authorization"] = `Bearer ${_token}`;
     else if (_userId) headers["X-User-Id"] = _userId;
   }
