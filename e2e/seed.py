@@ -1,4 +1,4 @@
-"""Create the users and the counterparty that the browser tests need, and nothing else.
+"""Create the users and the counterparties that the browser tests need, and nothing else.
 
 Runs in the hgraph_platform_tools environment; see playwright.config.ts. The tests have their own
 data rather than the demo data, whose credit limits have fixed expiry dates.
@@ -9,11 +9,12 @@ import sys
 
 from hg_oap.credit.credit_limit import CreditLimit, CreditLimitType, CreditStatus, CreditUtilization
 from hg_oap.parties.party import LegalEntity, PartyClassification
-from hgraph_entitlements import STATIC_ROLES, get_db_connection, initialize_db, update_user_role
+from hgraph_entitlements import get_db_connection, initialize_db, update_user_role
 from hgraph_static_admin.credit_store import init_credit_db, upsert_credit_limit, upsert_credit_utilization
 from hgraph_static_admin.party_store import init_party_db, upsert_legal_entity
 
 COUNTERPARTY = "E2ECO"
+NO_LIMIT_COUNTERPARTY = "E2ENOLIMIT"  # known, but with no credit limit
 LIMIT = 50_000_000.0
 
 db_dir = sys.argv[1]
@@ -21,16 +22,20 @@ os.makedirs(db_dir, exist_ok=True)
 
 party_db = os.path.join(db_dir, "party_data.db")
 init_party_db(party_db)
-upsert_legal_entity(
-    party_db,
-    LegalEntity(
-        symbol=COUNTERPARTY,
-        name="Browser Test Energy",
-        classification=PartyClassification.NON_FINANCIAL_END_USER,
-        lei="529900E2ECOENERGYLEI",
-        jurisdiction="US",
-    ),
-)
+for symbol, name, lei in (
+    (COUNTERPARTY, "Browser Test Energy", "529900E2ECOENERGYLEI"),
+    (NO_LIMIT_COUNTERPARTY, "Browser Test No Limit", "529900E2ENOLIMIT0LEI"),
+):
+    upsert_legal_entity(
+        party_db,
+        LegalEntity(
+            symbol=symbol,
+            name=name,
+            classification=PartyClassification.NON_FINANCIAL_END_USER,
+            lei=lei,
+            jurisdiction="US",
+        ),
+    )
 
 credit_db = os.path.join(db_dir, "credit_data.db")
 init_credit_db(credit_db)
@@ -61,6 +66,9 @@ initialize_db(connection)
 update_user_role(connection, "demo", "Trader")
 update_user_role(connection, "admin", "Super User")
 update_user_role(connection, "sales1", "Sales")
-if "AI Agent" in STATIC_ROLES:
-    update_user_role(connection, "ai-agent", "AI Agent")
+update_user_role(connection, "ai-agent", "AI Agent")
+update_user_role(connection, "viewer1", "Read_only")
+update_user_role(connection, "compliance1", "Compliance")
+update_user_role(connection, "credit1", "Credit Manager")
+update_user_role(connection, "senior1", "Senior Management")
 connection.close()

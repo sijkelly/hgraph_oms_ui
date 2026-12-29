@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { get, post, patch } from "./client";
 import type {
   CreditLimit,
+  CreditOptions,
   CreditUtilization,
   LegalEntity,
   TradingRelationship,
@@ -17,6 +18,7 @@ import type {
   Trade,
   NLPParseResponse,
   UserEntitlements,
+  CurrentUser,
   PermissionCheck,
 } from "./types";
 
@@ -116,8 +118,9 @@ export function useBook(symbol: string) {
 // Orders
 // ---------------------------------------------------------------------------
 
-export function useOrders() {
+export function useOrders(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["orders"],
     queryFn: () => get<Order[]>("/api/v1/orders"),
     refetchInterval: 5_000,
@@ -132,7 +135,7 @@ function useRefreshOrders() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["orders", "trades", "proposals"].map((key) => qc.invalidateQueries({ queryKey: [key] })),
+      ["orders", "trades", "proposals", "credit-options"].map((key) => qc.invalidateQueries({ queryKey: [key] })),
     );
 }
 
@@ -183,6 +186,33 @@ export function useCancelOrder() {
   return useMutation({
     mutationFn: (orderId: string) =>
       post<Order>(`/api/v1/orders/${encodeURIComponent(orderId)}/cancel`),
+    onSettled: () => void refresh(),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Credit overrides and limit extensions
+// ---------------------------------------------------------------------------
+
+/** Which credit options are switched on; both are off unless the deployment asks for them. */
+export function useCreditOptions() {
+  return useQuery({
+    queryKey: ["credit-options"],
+    queryFn: () => get<CreditOptions>("/api/v1/overrides"),
+    refetchInterval: 10_000,
+  });
+}
+
+export type CreditDecision =
+  | { action: "approve"; approval: string }
+  | { action: "decline" | "request-extension" | "approve-extension" | "decline-extension" };
+
+/** Approve or decline an override, or ask for or decide a limit extension. Each needs a reason. */
+export function useCreditDecision(orderId: string) {
+  const refresh = useRefreshOrders();
+  return useMutation({
+    mutationFn: ({ action, ...body }: CreditDecision & { reason: string }) =>
+      post<Order>(`/api/v1/overrides/${encodeURIComponent(orderId)}/${action}`, body),
     onSettled: () => void refresh(),
   });
 }
@@ -248,6 +278,15 @@ export function useUserEntitlements(userId: string) {
     queryFn: () => get<UserEntitlements>(`/api/v1/entitlements/${encodeURIComponent(userId)}`),
     enabled: !!userId,
     retry: false,
+  });
+}
+
+/** The signed-in user, with the rules that apply to them. */
+export function useCurrentUser(userId: string) {
+  return useQuery({
+    queryKey: ["me", userId],
+    queryFn: () => get<CurrentUser>("/api/v1/me"),
+    enabled: !!userId,
   });
 }
 

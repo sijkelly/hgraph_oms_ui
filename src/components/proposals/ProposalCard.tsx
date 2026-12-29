@@ -4,6 +4,7 @@ import { useConfirmProposal, useDismissProposal } from "@/api/hooks";
 import type { OrderProposal } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import Field from "@/components/shared/Field";
+import SubmittedNotice from "@/components/orders/SubmittedNotice";
 import Notice from "@/components/shared/Notice";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { dangerButton, inputClass, primaryButton } from "@/components/shared/styles";
@@ -11,7 +12,7 @@ import { dangerButton, inputClass, primaryButton } from "@/components/shared/sty
 /** Why this user may not decide the proposal, or "" if they may. The API makes the same checks. */
 function useCannotDecide(proposal: OrderProposal): { confirm: string; dismiss: string } {
   const { userId, entitlements } = useAuth();
-  if (!entitlements?.allowed_actions.includes("execute_trade")) {
+  if (!entitlements?.allowed_actions.includes("place_order")) {
     const reason = "Your role does not allow you to confirm or dismiss proposals.";
     return { confirm: reason, dismiss: reason };
   }
@@ -135,9 +136,7 @@ export default function ProposalCard({ proposal }: { proposal: OrderProposal }) 
         )}
 
         {confirmProposal.isSuccess && (
-          <Notice tone="success">
-            Order {confirmProposal.data.order_id} submitted for a trader to accept.
-          </Notice>
+          <SubmittedNotice order={confirmProposal.data} />
         )}
         {failure && (
           <Notice tone="error">

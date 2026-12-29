@@ -5,6 +5,7 @@ import { describeError } from "@/api/client";
 import { useCreateOrder } from "@/api/hooks";
 import { EMPTY_ORDER, type OrderFormData, type ParsedOrder } from "./OrderFields";
 import StructuredOrderForm from "./StructuredOrderForm";
+import SubmittedNotice from "./SubmittedNotice";
 import ChatPasteEntry from "./ChatPasteEntry";
 import NLPOrderEntry from "./NLPOrderEntry";
 import Card from "@/components/shared/Card";
@@ -133,9 +134,7 @@ export default function OrderTicket() {
           {createOrder.isError ? (
             <Notice tone="error">Order not submitted: {describeError(createOrder.error)}</Notice>
           ) : (
-            <Notice tone="success">
-              Order {createOrder.data.order_id} submitted for a trader to accept.
-            </Notice>
+            <SubmittedNotice order={createOrder.data} />
           )}
         </div>
       )}

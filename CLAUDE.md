@@ -82,12 +82,14 @@ npm run electron:build
 
 The Playwright tests in `e2e/` drive the app against the real API, from order entry to booked trade. They start the
 API and a dev server themselves, on ports 8010 and 5183, with a new database in a temporary directory and
-entitlements enforced. They never call the Claude API or Kafka.
+entitlements enforced. A second API on port 8011 has credit overrides and limit extensions switched on;
+`e2e/credit.spec.ts` sends its requests there. They never call the Claude API or Kafka.
 
 They need the backend set up beside this repository (`uv sync --extra dev` in `../hgraph_platform_tools`; set
 `HGRAPH_BACKEND_DIR` if it is elsewhere) and, once, `npx playwright install chromium`.
 
-`e2e/seed.py` creates the users and one counterparty with a $50m credit limit. In CI the backend is its `main` branch,
+`e2e/seed.py` creates the users, one counterparty with a $50m credit limit and one with none. Whoever enters an order
+cannot fill it, so tests enter and fill as different users. In CI the backend is its `main` branch,
 so a backend change that breaks the screens fails here.
 
 ---
@@ -134,7 +136,11 @@ hgraph_oms_ui/
     │   ├── credit/
     │   │   ├── CreditSummary.tsx      # Utilization cards with progress bars
     │   │   ├── CreditLimitsTable.tsx  # Limits table
-    │   │   └── CreditBlotter.tsx      # Perspective grid wrapper
+    │   │   ├── CreditBlotter.tsx      # Perspective grid wrapper
+    │   │   ├── CreditHold.tsx         # Why an order is on hold; approvals and limit extension
+    │   │   ├── CreditDecisionForm.tsx # Reason + decision buttons
+    │   │   ├── CreditMessages.tsx     # Messages to credit and their delivery
+    │   │   └── creditChoices.ts       # What a user can decide (the API checks the same rules)
     │   ├── orders/
     │   │   ├── OrderFields.ts         # Shared types, constants, parser result -> form
     │   │   ├── StructuredOrderForm.tsx # Full form with confidence indicators
@@ -142,6 +148,7 @@ hgraph_oms_ui/
     │   │   ├── NLPOrderEntry.tsx      # Natural language with debounced parsing
     │   │   ├── OrderTicket.tsx        # Tabbed container (3 entry modes)
     │   │   ├── OrderBlotter.tsx       # Order table with status colors + cancel
+    │   │   ├── SubmittedNotice.tsx    # What happens next to an order just entered
     │   │   ├── OrderDetailPanel.tsx   # Order terms, its trades, accept/reject/amend/fill/cancel
     │   │   ├── FillForm.tsx           # Record a fill (safe to retry: one fill ID per fill)
     │   │   └── AmendForm.tsx          # Change quantity and price
@@ -162,6 +169,7 @@ hgraph_oms_ui/
     ├── pages/                          # Route-level pages
     │   ├── Dashboard.tsx
     │   ├── CreditPage.tsx
+    │   ├── CreditApprovalsPage.tsx    # Shown only when overrides or extensions are switched on
     │   ├── OrdersPage.tsx
     │   ├── ProposalsPage.tsx
     │   ├── TradesPage.tsx
