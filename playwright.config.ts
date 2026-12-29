@@ -74,7 +74,8 @@ export default defineConfig({
       CREDIT_SYSTEM_KAFKA_TOPIC: "e2e.credit",
     }),
     {
-      command: `npx vite --port ${UI_PORT} --strictPort`,
+      // Vite otherwise refuses to start while `npm run dev` is running
+      command: `npx vite --port ${UI_PORT} --strictPort --bypass-lock`,
       url: `http://localhost:${UI_PORT}`,
       reuseExistingServer: false,
       env: {
