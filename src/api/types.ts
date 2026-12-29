@@ -188,6 +188,22 @@ export interface OrderRequest {
   book: string;
 }
 
+/** A product the desk trades. An order for anything else is refused. */
+export interface Product {
+  instrument: string;
+  /** Other names an order may use for it */
+  aliases: string[];
+  asset: string;
+  price_index: string;
+  currency: string;
+  price_unit: string;
+  /** The units an order for it can be in, the one it is priced in first */
+  units: string[];
+  /** How much one lot is, in lot_unit; 0 if it is not traded in lots */
+  lot_size: number;
+  lot_unit: string;
+}
+
 export type ProposalStatus = "Proposed" | "Confirmed" | "Dismissed";
 
 /** An order drafted for a person to confirm or dismiss. */
@@ -206,18 +222,27 @@ export interface OrderProposal {
   reason: string;
 }
 
-/** A trade created from one fill, and whether it was booked and delivered. */
+/** One version of a trade created from a fill, and whether it was booked and delivered. */
 export interface Trade {
   trade_id: string;
   order_id: string;
   fill_id: string;
   quantity: string;
   price: string;
+  portfolio: string;
+  book: string;
   executed_at: string;
-  status: "Booked" | "Failed";
-  /** The booked file, or why booking failed */
+  /** "Not needed": cancelled before it could be booked, so there was nothing to send */
+  status: "Booked" | "Failed" | "Not needed";
+  /** The booked file, or why there is none */
   detail: string;
   updated_at: string;
+  /** 1 as filled, then one more for each correction and for the cancellation */
+  version: number;
+  cancelled: boolean;
+  /** Who made this version and why; empty for the first */
+  changed_by: string;
+  change_reason: string;
   /** Empty when delivery to a downstream system is not configured */
   delivery_status: "" | "Pending" | "Sent";
   delivery_attempts: number;

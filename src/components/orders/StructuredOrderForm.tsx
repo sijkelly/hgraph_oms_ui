@@ -1,6 +1,7 @@
-import { useEntities } from "@/api/hooks";
+import { useEntities, useProducts } from "@/api/hooks";
 import type { OrderFormData } from "./OrderFields";
-import { SIDE_OPTIONS, ORDER_TYPE_OPTIONS, UNIT_OPTIONS } from "./OrderFields";
+import { SIDE_OPTIONS, ORDER_TYPE_OPTIONS, findProduct, unitOptions } from "./OrderFields";
+import Notice from "@/components/shared/Notice";
 
 interface StructuredOrderFormProps {
   data: OrderFormData;
@@ -43,9 +44,17 @@ export default function StructuredOrderForm({
 }: StructuredOrderFormProps) {
   // Suggestions only: the counterparty must be the exact symbol, and the API checks it
   const { data: entities = [] } = useEntities();
+  const { data: products = [], error: productsError } = useProducts();
+  const product = findProduct(products, data.instrument);
 
   function set(field: keyof OrderFormData, value: string) {
     onChange({ ...data, [field]: value });
+  }
+
+  function setInstrument(instrument: string) {
+    // A unit the newly named product cannot be in has to be chosen again
+    const units = findProduct(products, instrument)?.units;
+    onChange({ ...data, instrument, unit: units && !units.includes(data.unit) ? "" : data.unit });
   }
 
   function setOrderType(orderType: string) {
@@ -60,6 +69,12 @@ export default function StructuredOrderForm({
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {productsError && (
+        <div className="md:col-span-2 lg:col-span-3">
+          <Notice tone="error">The list of products could not be loaded: {productsError.message}</Notice>
+        </div>
+      )}
+
       {/* Side */}
       <div>
         <label htmlFor="order-side" className="block text-xs font-medium text-slate-600 mb-1">
@@ -85,12 +100,18 @@ export default function StructuredOrderForm({
         </label>
         <input
           type="text"
-          placeholder="e.g. Henry Hub Natural Gas"
+          placeholder="Choose or type a product"
+          list="order-products"
           id="order-instrument"
           value={data.instrument}
-          onChange={(e) => set("instrument", e.target.value)}
+          onChange={(e) => setInstrument(e.target.value)}
           className={`${inputCls} ${fieldClass(confidences?.instrument)}`}
         />
+        <datalist id="order-products">
+          {products.map((p) => (
+            <option key={p.instrument} value={p.instrument}>{p.aliases.join(", ")}</option>
+          ))}
+        </datalist>
       </div>
 
       {/* Quantity */}
@@ -120,10 +141,15 @@ export default function StructuredOrderForm({
           className={`${inputCls} ${fieldClass(confidences?.unit)}`}
         >
           <option value="">Select...</option>
-          {withCurrent(UNIT_OPTIONS, data.unit).map((u) => (
+          {withCurrent(unitOptions(products, data.instrument), data.unit).map((u) => (
             <option key={u} value={u}>{u}</option>
           ))}
         </select>
+        {data.unit === "lots" && product && product.lot_size > 0 && (
+          <p className="mt-1 text-xs text-slate-500">
+            1 lot is {product.lot_size.toLocaleString()} {product.lot_unit}
+          </p>
+        )}
       </div>
 
       {/* Price */}

@@ -73,8 +73,7 @@ export default function FillForm({ order }: { order: Order }) {
         <label className="text-xs font-medium text-slate-600">
           Fill price
           <input
-            type="text"
-            inputMode="decimal"
+            type="text" // not a decimal keypad: phones' have no minus sign
             value={fill.price}
             onChange={(e) => setPrice(e.target.value)}
             className={inputClass}

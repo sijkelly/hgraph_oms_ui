@@ -155,7 +155,13 @@ hgraph_oms_ui/
     │   ├── proposals/
     │   │   └── ProposalCard.tsx       # A drafted order beside its source message; confirm or dismiss
     │   ├── trades/
-    │   │   └── TradeTable.tsx         # Trades with booking and delivery status
+    │   │   ├── TradeTable.tsx         # Trades, and who may change them
+    │   │   ├── TradeRow.tsx           # One trade: its status, buttons and open form
+    │   │   ├── CorrectTradeForm.tsx   # Change quantity, price, portfolio or book, with a reason
+    │   │   ├── CancelTradeForm.tsx    # Take a trade away, with a reason
+    │   │   ├── TradeHistory.tsx       # Every version of a trade
+    │   │   ├── BookingStatus.tsx      # Booked, failed, cancelled or not needed
+    │   │   └── DeliveryStatus.tsx     # Whether the downstream system has it
     │   ├── parties/
     │   │   └── EntityDetail.tsx       # Entity profile with credit + relationships
     │   ├── portfolios/

@@ -20,6 +20,7 @@ import type {
   UserEntitlements,
   CurrentUser,
   PermissionCheck,
+  Product,
 } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -111,6 +112,19 @@ export function useBook(symbol: string) {
     queryKey: ["book", symbol],
     queryFn: () => get<Book>(`/api/v1/books/${encodeURIComponent(symbol)}`),
     enabled: !!symbol,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Products
+// ---------------------------------------------------------------------------
+
+/** The products an order can be for. The API reads its list when it starts. */
+export function useProducts() {
+  return useQuery({
+    queryKey: ["products"],
+    queryFn: () => get<Product[]>("/api/v1/products"),
+    staleTime: 5 * 60_000,
   });
 }
 
@@ -234,6 +248,42 @@ export function useOrderTrades(orderId: string) {
     queryKey: ["trades", orderId],
     queryFn: () => get<Trade[]>(`/api/v1/orders/${encodeURIComponent(orderId)}/trades`),
     refetchInterval: 5_000,
+  });
+}
+
+/** Every version of a trade, oldest first. */
+export function useTradeHistory(tradeId: string) {
+  return useQuery({
+    queryKey: ["trades", "history", tradeId],
+    queryFn: () => get<Trade[]>(`/api/v1/trades/${encodeURIComponent(tradeId)}/history`),
+    refetchInterval: 5_000,
+  });
+}
+
+export interface TradeCorrection {
+  quantity?: string;
+  price?: string;
+  portfolio?: string;
+  book?: string;
+}
+
+/** Put a trade right; fields left out keep their value. Its order is worked out again. */
+export function useCorrectTrade() {
+  const refresh = useRefreshOrders();
+  return useMutation({
+    mutationFn: ({ tradeId, ...body }: TradeCorrection & { tradeId: string; reason: string }) =>
+      post<Trade>(`/api/v1/trades/${encodeURIComponent(tradeId)}/correct`, body),
+    onSettled: () => void refresh(),
+  });
+}
+
+/** Take a trade away. Its quantity goes back to the order, which opens again unless it was cancelled. */
+export function useCancelTrade() {
+  const refresh = useRefreshOrders();
+  return useMutation({
+    mutationFn: ({ tradeId, reason }: { tradeId: string; reason: string }) =>
+      post<Trade>(`/api/v1/trades/${encodeURIComponent(tradeId)}/cancel`, { reason }),
+    onSettled: () => void refresh(),
   });
 }
 
