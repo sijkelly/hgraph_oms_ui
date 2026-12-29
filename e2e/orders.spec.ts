@@ -141,7 +141,7 @@ test("a user without permission to trade sees why they cannot accept an order", 
 });
 
 test("the parser's warnings are shown, and nothing is kept from an earlier order", async ({ page }) => {
-  // A stand-in for the parser: the real one calls the Claude API, which costs money
+  // A stand-in for the parser: the real one calls an AI model, which may cost money
   await page.route("**/parse-nlp", (route) =>
     route.fulfill({
       json: {
@@ -181,4 +181,22 @@ test("credit approvals are not offered where they are switched off", async ({ pa
   await openAs(page, "demo", "/orders");
   await expect(page.getByRole("link", { name: "Trades" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Credit Approvals" })).toHaveCount(0);
+});
+
+test("a typed order is read only when asked, and with no AI set up the reason is shown", async ({ page }) => {
+  let readings = 0;
+  await page.route("**/parse-nlp", (route) => {
+    readings += 1;
+    return route.fulfill({ status: 503, json: { detail: "Reading orders with AI is not set up" } });
+  });
+  await openAs(page, "demo", "/orders");
+  await page.getByRole("button", { name: "Natural Language" }).click();
+  await page.getByRole("textbox").fill("buy 10,000 MMBtu Henry Hub");
+  await page.waitForTimeout(1500); // it used to send the text after a pause in typing
+  expect(readings).toBe(0);
+
+  await page.getByRole("textbox").press("Enter");
+  await expect(page.getByText("Reading orders with AI is not set up")).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveValue("buy 10,000 MMBtu Henry Hub");
+  expect(readings).toBe(1);
 });

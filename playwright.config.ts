@@ -48,7 +48,7 @@ function api(port: number, settings: Record<string, string> = {}) {
       TENANT_ID: "",
       TRADE_KAFKA_TOPIC: "",
       TRADE_OUTPUT_DIR: "",
-      ANTHROPIC_API_KEY: "",
+      AI_PROVIDER: "", // no AI model, whatever the machine is set up with
       ...settings,
     },
   };

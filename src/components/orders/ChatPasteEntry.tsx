@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { describeError } from "@/api/client";
 import { useParseNLP } from "@/api/hooks";
 import { toParsedOrder, type ParsedOrder } from "./OrderFields";
 
@@ -23,8 +24,8 @@ export default function ChatPasteEntry({ onParsed }: ChatPasteEntryProps) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-slate-500">
-        Paste a client chat message, email, or Bloomberg message below. Claude
-        will extract the order fields for your review.
+        Paste a client chat message, email, or Bloomberg message below. The
+        order fields are filled in for your review.
       </p>
       <textarea
         rows={6}
@@ -43,7 +44,7 @@ export default function ChatPasteEntry({ onParsed }: ChatPasteEntryProps) {
         </button>
         {parseNLP.isError && (
           <span className="text-sm text-red-600">
-            {parseNLP.error.message}
+            {describeError(parseNLP.error)}
           </span>
         )}
       </div>
