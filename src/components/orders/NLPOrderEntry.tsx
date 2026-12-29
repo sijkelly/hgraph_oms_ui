@@ -1,44 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParseNLP } from "@/api/hooks";
-import type { OrderFormData } from "./OrderFields";
-import type { NLPParseResponse, OrderField } from "@/api/types";
+import { toParsedOrder, type OrderFormData, type ParsedOrder } from "./OrderFields";
 
 interface NLPOrderEntryProps {
-  onParsed: (data: Partial<OrderFormData>, confidences: Record<string, number>) => void;
-}
-
-function extractField(field: OrderField | undefined): { value: string; confidence: number } | null {
-  if (!field) return null;
-  return { value: field.value, confidence: field.confidence };
-}
-
-function toFormData(parsed: NLPParseResponse): {
-  data: Partial<OrderFormData>;
-  confidences: Record<string, number>;
-} {
-  const data: Partial<OrderFormData> = {};
-  const confidences: Record<string, number> = {};
-
-  const fields = [
-    "instrument", "side", "quantity", "unit", "price",
-    "counterparty", "delivery_period", "order_type", "portfolio", "book",
-  ] as const;
-
-  for (const field of fields) {
-    const entry = extractField(parsed[field]);
-    if (entry) {
-      data[field] = entry.value;
-      confidences[field] = entry.confidence;
-    }
-  }
-
-  if (parsed.notes) data.notes = parsed.notes;
-  return { data, confidences };
+  onParsed: (parsed: ParsedOrder) => void;
 }
 
 export default function NLPOrderEntry({ onParsed }: NLPOrderEntryProps) {
   const [text, setText] = useState("");
-  const [preview, setPreview] = useState<Partial<OrderFormData> | null>(null);
+  const [preview, setPreview] = useState<OrderFormData | null>(null);
   const parseNLP = useParseNLP();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -52,9 +22,9 @@ export default function NLPOrderEntry({ onParsed }: NLPOrderEntryProps) {
         { text: value },
         {
           onSuccess: (result) => {
-            const { data, confidences } = toFormData(result);
-            setPreview(data);
-            onParsed(data, confidences);
+            const parsed = toParsedOrder(result);
+            setPreview(parsed.data);
+            onParsed(parsed);
           },
         },
       );
@@ -108,7 +78,7 @@ export default function NLPOrderEntry({ onParsed }: NLPOrderEntryProps) {
 
       {parseNLP.isError && (
         <p className="text-sm text-red-600">
-          {(parseNLP.error as Error).message}
+          {parseNLP.error.message}
         </p>
       )}
     </div>

@@ -90,6 +90,12 @@ export interface Order {
   book: string;
   status: OrderStatus;
   filled_quantity: string;
+  average_price: string;
+  /** Why the order was rejected or cancelled, if a reason was given */
+  reason: string;
+  version: number;
+  created_by: string;
+  updated_by: string;
   created_at: string;
   updated_at: string;
 }
@@ -110,8 +116,61 @@ export interface NLPParseResponse {
   order_type?: OrderField;
   portfolio?: OrderField;
   book?: OrderField;
-  notes?: string;
+  notes?: string | null;
+  /** What a reviewer must fix or accept before the order would submit and book */
+  warnings: string[];
   raw_text: string;
+}
+
+/** The terms of a new order, as the API takes them. */
+export interface OrderRequest {
+  instrument: string;
+  side: string;
+  quantity: string;
+  unit: string;
+  price: string;
+  counterparty: string;
+  delivery_period: string;
+  order_type: string;
+  portfolio: string;
+  book: string;
+}
+
+export type ProposalStatus = "Proposed" | "Confirmed" | "Dismissed";
+
+/** An order drafted for a person to confirm or dismiss. */
+export interface OrderProposal {
+  proposal_id: string;
+  status: ProposalStatus;
+  order: OrderRequest;
+  proposed_by: string;
+  source_text: string;
+  rationale: string;
+  created_at: string;
+  decided_by: string;
+  decided_at: string;
+  /** Set once confirmed */
+  order_id: string;
+  reason: string;
+}
+
+/** A trade created from one fill, and whether it was booked and delivered. */
+export interface Trade {
+  trade_id: string;
+  order_id: string;
+  fill_id: string;
+  quantity: string;
+  price: string;
+  executed_at: string;
+  status: "Booked" | "Failed";
+  /** The booked file, or why booking failed */
+  detail: string;
+  updated_at: string;
+  /** Empty when delivery to a downstream system is not configured */
+  delivery_status: "" | "Pending" | "Sent";
+  delivery_attempts: number;
+  delivery_detail: string;
+  delivery_updated_at: string;
 }
 
 export interface UserEntitlements {

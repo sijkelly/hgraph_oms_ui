@@ -4,22 +4,29 @@ import {
   CreditCard,
   Users,
   Briefcase,
+  ClipboardCheck,
   ClipboardList,
+  Handshake,
   LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useProposals } from "@/api/hooks";
 import { useAuth } from "@/auth/AuthContext";
 
 const links = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/credit", label: "Credit", icon: CreditCard },
   { to: "/orders", label: "Orders", icon: ClipboardList },
+  { to: "/proposals", label: "Proposals", icon: ClipboardCheck },
+  { to: "/trades", label: "Trades", icon: Handshake },
   { to: "/parties", label: "Counterparties", icon: Users },
   { to: "/portfolios", label: "Portfolios", icon: Briefcase },
 ];
 
 export default function Sidebar() {
   const { displayName, entitlements, signOut } = useAuth();
+  const { data: proposals = [] } = useProposals();
+  const waiting = proposals.filter((p) => p.status === "Proposed").length;
 
   return (
     <aside className="w-56 shrink-0 bg-[var(--color-sidebar-bg)] text-[var(--color-sidebar-text)] flex flex-col">
@@ -44,6 +51,14 @@ export default function Sidebar() {
           >
             <Icon size={18} />
             {label}
+            {to === "/proposals" && waiting > 0 && (
+              <span
+                aria-label={`${waiting} waiting`}
+                className="ml-auto rounded-full bg-amber-400 px-2 text-xs font-semibold text-slate-900"
+              >
+                {waiting}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>

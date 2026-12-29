@@ -1,4 +1,6 @@
-import type { Order, OrderStatus } from "@/api/types";
+import type { Order } from "@/api/types";
+import StatusBadge from "@/components/shared/StatusBadge";
+import { OPEN_STATUSES } from "./OrderFields";
 import { cn } from "@/lib/utils";
 
 interface OrderBlotterProps {
@@ -7,21 +9,10 @@ interface OrderBlotterProps {
   onCancel?: (orderId: string) => void;
 }
 
-const statusColors: Record<OrderStatus, string> = {
-  Pending: "bg-slate-100 text-slate-700",
-  Working: "bg-blue-100 text-blue-800",
-  Filled: "bg-green-100 text-green-800",
-  "Partially Filled": "bg-amber-100 text-amber-800",
-  Rejected: "bg-red-100 text-red-800",
-  Cancelled: "bg-gray-100 text-gray-500",
-};
-
 const sideColors: Record<string, string> = {
   Buy: "text-blue-700 font-semibold",
   Sell: "text-red-700 font-semibold",
 };
-
-const cancellable = new Set<OrderStatus>(["Pending", "Working"]);
 
 export default function OrderBlotter({ orders, onSelect, onCancel }: OrderBlotterProps) {
   if (orders.length === 0) {
@@ -37,6 +28,7 @@ export default function OrderBlotter({ orders, onSelect, onCancel }: OrderBlotte
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-slate-200 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+            <th className="px-3 py-3">Order</th>
             <th className="px-3 py-3">Time</th>
             <th className="px-3 py-3">Side</th>
             <th className="px-3 py-3">Instrument</th>
@@ -60,6 +52,7 @@ export default function OrderBlotter({ orders, onSelect, onCancel }: OrderBlotte
                 onSelect && "cursor-pointer",
               )}
             >
+              <td className="px-3 py-2.5 text-xs font-mono whitespace-nowrap">{order.order_id}</td>
               <td className="px-3 py-2.5 text-xs text-slate-500 whitespace-nowrap">
                 {new Date(order.created_at).toLocaleTimeString()}
               </td>
@@ -73,7 +66,7 @@ export default function OrderBlotter({ orders, onSelect, onCancel }: OrderBlotte
                 {order.quantity} {order.unit}
               </td>
               <td className="px-3 py-2.5 text-right font-mono">
-                {order.price}
+                {order.price || "\u2014"}
               </td>
               <td className="px-3 py-2.5">{order.order_type}</td>
               <td className="px-3 py-2.5">{order.counterparty}</td>
@@ -82,18 +75,11 @@ export default function OrderBlotter({ orders, onSelect, onCancel }: OrderBlotte
                 {order.filled_quantity || "\u2014"}
               </td>
               <td className="px-3 py-2.5">
-                <span
-                  className={cn(
-                    "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                    statusColors[order.status] ?? "bg-gray-100 text-gray-700",
-                  )}
-                >
-                  {order.status}
-                </span>
+                <StatusBadge status={order.status} />
               </td>
               {onCancel && (
                 <td className="px-3 py-2.5">
-                  {cancellable.has(order.status) && (
+                  {OPEN_STATUSES.has(order.status) && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();

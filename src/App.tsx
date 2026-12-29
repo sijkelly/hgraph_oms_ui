@@ -9,6 +9,8 @@ import CreditPage from "@/pages/CreditPage";
 import OrdersPage from "@/pages/OrdersPage";
 import PartiesPage from "@/pages/PartiesPage";
 import PortfoliosPage from "@/pages/PortfoliosPage";
+import ProposalsPage from "@/pages/ProposalsPage";
+import TradesPage from "@/pages/TradesPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -39,6 +41,8 @@ export default function App() {
               <Route index element={<Dashboard />} />
               <Route path="credit" element={<CreditPage />} />
               <Route path="orders" element={<OrdersPage />} />
+              <Route path="proposals" element={<ProposalsPage />} />
+              <Route path="trades" element={<TradesPage />} />
               <Route path="parties" element={<PartiesPage />} />
               <Route path="portfolios" element={<PortfoliosPage />} />
             </Route>
