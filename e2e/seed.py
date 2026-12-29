@@ -9,7 +9,7 @@ import sys
 
 from hg_oap.credit.credit_limit import CreditLimit, CreditLimitType, CreditStatus, CreditUtilization
 from hg_oap.parties.party import LegalEntity, PartyClassification
-from hgraph_entitlements import get_db_connection, initialize_db, update_user_role
+from hgraph_entitlements import STATIC_ROLES, get_db_connection, initialize_db, update_user_role
 from hgraph_static_admin.credit_store import init_credit_db, upsert_credit_limit, upsert_credit_utilization
 from hgraph_static_admin.party_store import init_party_db, upsert_legal_entity
 
@@ -61,4 +61,6 @@ initialize_db(connection)
 update_user_role(connection, "demo", "Trader")
 update_user_role(connection, "admin", "Super User")
 update_user_role(connection, "sales1", "Sales")
+if "AI Agent" in STATIC_ROLES:
+    update_user_role(connection, "ai-agent", "AI Agent")
 connection.close()

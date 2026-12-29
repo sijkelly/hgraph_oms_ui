@@ -24,6 +24,12 @@ export async function openAs(page: Page, user: keyof typeof ACCOUNTS, path: stri
   await page.getByRole("button", { name: ACCOUNTS[user] }).click();
 }
 
+/** Sign out and in again as someone else, staying on the same page. */
+export async function switchTo(page: Page, user: keyof typeof ACCOUNTS) {
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: ACCOUNTS[user] }).click();
+}
+
 export async function fillTicket(page: Page, terms: OrderTerms) {
   await page.getByLabel("Side").selectOption(terms.side);
   await page.getByLabel("Instrument").fill(terms.instrument);
@@ -64,9 +70,14 @@ export function detail(page: Page) {
   return page.getByRole("region", { name: "Order detail" });
 }
 
-/** Enter an order, open it and accept it, so that it can be filled. */
+/**
+ * Enter an order as admin, then open and accept it as demo, who can fill it: the API does not let
+ * whoever entered an order fill it.
+ */
 export async function workingOrder(page: Page, terms: OrderTerms): Promise<string> {
+  await openAs(page, "admin", "/orders");
   const id = await enterOrder(page, terms);
+  await switchTo(page, "demo");
   await row(page, id).click();
   await detail(page).getByRole("button", { name: "Accept Order" }).click();
   await expectStatus(page, id, "Working");
