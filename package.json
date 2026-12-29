@@ -37,7 +37,6 @@
   "dependencies": {
     "@finos/perspective": "^3.8.0",
     "@finos/perspective-viewer": "^3.8.0",
-    "@finos/perspective-viewer-d3fc": "^3.8.0",
     "@finos/perspective-viewer-datagrid": "^3.8.0",
     "@tanstack/react-query": "^5.94.5",
     "clsx": "^2.1.1",
@@ -56,7 +55,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
     "concurrently": "^9.2.1",
-    "electron": "^41.0.3",
+    "electron": "^45.8.2",
     "electron-builder": "^26.8.1",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.0.1",

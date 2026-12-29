@@ -53,7 +53,6 @@ export default function CreditBlotter({ limits }: CreditBlotterProps) {
       // Create viewer element
       await import("@finos/perspective-viewer");
       await import("@finos/perspective-viewer-datagrid");
-      await import("@finos/perspective-viewer-d3fc");
 
       if (cancelled) return;
 
