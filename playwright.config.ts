@@ -43,6 +43,8 @@ export default defineConfig({
         ENTITLEMENTS_DB_PATH: path.join(dbDir, "entitlements.db"),
         API_ENFORCE_ENTITLEMENTS: "true",
         AUTH_MODE: "header",
+        // What the credit check values a market order at
+        CREDIT_REFERENCE_PRICES: "Henry Hub Natural Gas=3.5",
         // Blank, so that a developer's own .env cannot point the tests at real systems
         DATABASE_URL: "",
         TENANT_ID: "",

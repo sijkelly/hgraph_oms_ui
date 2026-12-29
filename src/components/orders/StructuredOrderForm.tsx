@@ -1,3 +1,4 @@
+import { useEntities } from "@/api/hooks";
 import type { OrderFormData } from "./OrderFields";
 import { SIDE_OPTIONS, ORDER_TYPE_OPTIONS, UNIT_OPTIONS } from "./OrderFields";
 
@@ -40,6 +41,9 @@ export default function StructuredOrderForm({
   onChange,
   confidences,
 }: StructuredOrderFormProps) {
+  // Suggestions only: the counterparty must be the exact symbol, and the API checks it
+  const { data: entities = [] } = useEntities();
+
   function set(field: keyof OrderFormData, value: string) {
     onChange({ ...data, [field]: value });
   }
@@ -162,12 +166,18 @@ export default function StructuredOrderForm({
         </label>
         <input
           type="text"
-          placeholder="ACME"
+          placeholder="Choose or type a symbol"
+          list="order-counterparties"
           id="order-counterparty"
           value={data.counterparty}
           onChange={(e) => set("counterparty", e.target.value)}
           className={`${inputCls} ${fieldClass(confidences?.counterparty)}`}
         />
+        <datalist id="order-counterparties">
+          {entities.map((entity) => (
+            <option key={entity.symbol} value={entity.symbol}>{entity.name}</option>
+          ))}
+        </datalist>
       </div>
 
       {/* Delivery Period */}

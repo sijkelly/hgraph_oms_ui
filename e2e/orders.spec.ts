@@ -118,9 +118,9 @@ test("a market order can be entered and filled at a price", async ({ page }) => 
 
 test("a trade that cannot be booked is shown as failed, with the reason", async ({ page }) => {
   await openAs(page, "demo", "/orders");
-  const id = await workingOrder(page, { ...GAS_ORDER, instrument: "Unlisted Gas" });
+  const id = await workingOrder(page, { ...GAS_ORDER, delivery_period: "next winter" });
   await detail(page).getByRole("button", { name: "Record Fill" }).click();
-  await expect(detail(page)).toContainText("not in the product reference data");
+  await expect(detail(page)).toContainText("is not understood");
 
   await page.getByRole("link", { name: "Trades" }).click();
   await page.getByRole("button", { name: /Failed to book/ }).click();

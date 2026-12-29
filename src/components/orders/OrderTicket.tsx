@@ -51,8 +51,13 @@ export default function OrderTicket() {
     setParsed(null);
   }
 
-  const canSubmit =
-    formData.side && formData.instrument && formData.quantity && !createOrder.isPending;
+  const isComplete =
+    formData.side &&
+    formData.instrument &&
+    formData.quantity &&
+    formData.unit &&
+    formData.counterparty;
+  const canSubmit = isComplete && !createOrder.isPending;
 
   return (
     <Card>
@@ -116,6 +121,11 @@ export default function OrderTicket() {
         >
           Clear
         </button>
+        {!isComplete && (
+          <span className="text-xs text-slate-500">
+            Side, instrument, quantity, unit and counterparty are needed.
+          </span>
+        )}
       </div>
 
       {(createOrder.isError || createOrder.isSuccess) && (

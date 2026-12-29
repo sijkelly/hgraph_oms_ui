@@ -25,7 +25,7 @@ export const OPEN_STATUSES: ReadonlySet<OrderStatus> = new Set(["Pending", "Work
 
 export const SIDE_OPTIONS = ["Buy", "Sell"];
 export const ORDER_TYPE_OPTIONS = ["Limit", "Market"];
-export const UNIT_OPTIONS = ["MMBtu", "MWh", "MW", "bbl", "lots", "contracts"];
+export const UNIT_OPTIONS = ["MMBtu", "MWh", "MW", "bbl"];
 
 /** The outcome of parsing free text, ready for a person to review in the form. */
 export interface ParsedOrder {
