@@ -13,7 +13,7 @@ interface TradeTableProps {
 }
 
 const HEADINGS = [
-  "Trade", "Executed", "Side", "Instrument", "Qty", "Price", "Counterparty", "Delivery", "Booking", "Sent downstream", "",
+  "Trade", "Executed", "Side", "Instrument", "Qty", "Price", "Counterparty", "Delivery", "Booked here", "Booked in ETRM", "",
 ];
 const RIGHT_ALIGNED = new Set(["Qty", "Price"]);
 

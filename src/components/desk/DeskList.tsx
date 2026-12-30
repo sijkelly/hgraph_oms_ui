@@ -95,7 +95,7 @@ export default function DeskList({ rows, selectedId, onSelect }: DeskListProps) 
                     {row.done}%
                   </div>
                 </td>
-                <td className={cn("px-2 py-2", "whitespace-nowrap", row.booking === "Not booked" ? "text-red-700" : "text-slate-500")}>
+                <td className={cn("px-2 py-2", "whitespace-nowrap", row.isTradeStuck ? "text-red-700" : "text-slate-500")}>
                   {row.booking}
                 </td>
               </tr>

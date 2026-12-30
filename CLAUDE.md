@@ -27,7 +27,9 @@ repo (`hgraph_api` package) and serves REST + WebSocket endpoints on port 8000.
 6. **Never report success before the API has answered** — show the API's reason when it refuses, and keep what
    the user typed. Use `describeError` from `src/api/client.ts` for failed changes.
 7. **A person confirms an AI agent's proposal.** Never confirm or submit one automatically.
-8. **Type-check, lint, build and browser tests must all pass** — CI (`.github/workflows/ci.yml`) runs them on
+8. **No ETRM is hard-wired.** Customers use different ones (OpenLink, Allegro, Symphony...), so screens and code say
+   "the ETRM" and never a product's name.
+9. **Type-check, lint, build and browser tests must all pass** — CI (`.github/workflows/ci.yml`) runs them on
    every pull request.
 
 ---
@@ -180,7 +182,7 @@ hgraph_oms_ui/
     │   │   ├── CancelTradeForm.tsx    # Take a trade away, with a reason
     │   │   ├── TradeHistory.tsx       # Every version of a trade
     │   │   ├── BookingStatus.tsx      # Booked, failed, cancelled or not needed
-    │   │   └── DeliveryStatus.tsx     # Whether the downstream system has it
+    │   │   └── DeliveryStatus.tsx     # Whether the ETRM has it, and its deal number or refusal
     │   ├── parties/
     │   │   └── EntityDetail.tsx       # Entity profile with credit + relationships
     │   ├── portfolios/

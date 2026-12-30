@@ -29,8 +29,8 @@ export default function TradeHistory({ tradeId }: { tradeId: string }) {
           <th className="px-3 py-2 text-right">Price</th>
           <th className="px-3 py-2">Portfolio</th>
           <th className="px-3 py-2">Book</th>
-          <th className="px-3 py-2">Booking</th>
-          <th className="px-3 py-2">Sent downstream</th>
+          <th className="px-3 py-2">Booked here</th>
+          <th className="px-3 py-2">Booked in ETRM</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-slate-100">

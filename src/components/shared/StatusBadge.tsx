@@ -21,6 +21,7 @@ const statusColors: Record<string, string> = {
   Failed: "bg-red-100 text-red-800",
   "Not needed": "bg-gray-100 text-gray-500",
   Sent: "bg-green-100 text-green-800",
+  Refused: "bg-red-100 text-red-800",
   // Limit extensions
   Requested: "bg-amber-100 text-amber-800",
   Approved: "bg-green-100 text-green-800",
