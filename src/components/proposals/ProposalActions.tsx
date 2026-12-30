@@ -6,7 +6,6 @@ import { useAuth } from "@/auth/AuthContext";
 import SubmittedNotice from "@/components/orders/SubmittedNotice";
 import Notice from "@/components/shared/Notice";
 import { dangerButton, inputClass, primaryButton } from "@/components/shared/styles";
-import { cn } from "@/lib/utils";
 
 /** Why this user may not decide the proposal, or "" if they may. The API makes the same checks. */
 function useCannotDecide(proposal: OrderProposal): { confirm: string; dismiss: string } {
@@ -21,13 +20,8 @@ function useCannotDecide(proposal: OrderProposal): { confirm: string; dismiss: s
   return { confirm: "", dismiss: "" };
 }
 
-interface ProposalActionsProps {
-  proposal: OrderProposal;
-  className?: string;
-}
-
 /** Confirm or dismiss a proposal, or see what was decided. Only a person's click places the order. */
-export default function ProposalActions({ proposal, className }: ProposalActionsProps) {
+export default function ProposalActions({ proposal }: { proposal: OrderProposal }) {
   const confirmProposal = useConfirmProposal();
   const dismissProposal = useDismissProposal();
   const [reason, setReason] = useState("");
@@ -48,7 +42,7 @@ export default function ProposalActions({ proposal, className }: ProposalActions
   }
 
   return (
-    <div className={cn("space-y-3 text-sm", className)}>
+    <div className="space-y-3 text-sm">
       {isOpen ? (
         <>
           {cannot.confirm && <p className="text-slate-600">{cannot.confirm}</p>}

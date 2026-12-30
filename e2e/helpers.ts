@@ -58,6 +58,9 @@ export async function fillTicket(page: Page, terms: OrderTerms) {
   await page.getByLabel("Book").fill(terms.book);
 }
 
+/** The desk with its order form open. */
+export const ORDER_FORM = "/?new";
+
 /** Enter an order on screen and return its ID. */
 export async function enterOrder(page: Page, terms: OrderTerms): Promise<string> {
   await fillTicket(page, terms);
@@ -67,9 +70,20 @@ export async function enterOrder(page: Page, terms: OrderTerms): Promise<string>
   return /ORD-\w+/.exec(await message.innerText())![0];
 }
 
-/** The order's row in the blotter. */
-export function row(page: Page, orderId: string) {
-  return page.getByRole("row").filter({ has: page.getByRole("cell", { name: orderId, exact: true }) });
+/** The line of an order or a draft in the desk's list. */
+export function row(page: Page, id: string) {
+  return page.getByRole("row").filter({ has: page.getByRole("button", { name: `Open ${id},` }) });
+}
+
+/** Go from the order picked on the desk to its trades on the Trades page. */
+export async function openTrades(page: Page) {
+  await detail(page).getByRole("link", { name: "Open these trades" }).click();
+  await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+}
+
+export async function openDesk(page: Page) {
+  await page.getByRole("link", { name: "Desk" }).click();
+  await expect(page.getByRole("region", { name: "Orders" })).toBeVisible();
 }
 
 /** The rows of the trades made from an order's fills. */
@@ -81,8 +95,9 @@ export async function expectStatus(page: Page, orderId: string, status: string) 
   await expect(row(page, orderId).getByText(status, { exact: true })).toBeVisible();
 }
 
+/** The order or draft picked on the desk. */
 export function detail(page: Page) {
-  return page.getByRole("region", { name: "Order detail" });
+  return page.getByRole("region", { name: "Selected order" });
 }
 
 /**
@@ -90,7 +105,7 @@ export function detail(page: Page) {
  * whoever entered an order fill it.
  */
 export async function workingOrder(page: Page, terms: OrderTerms): Promise<string> {
-  await openAs(page, "admin", "/orders");
+  await openAs(page, "admin", ORDER_FORM);
   const id = await enterOrder(page, terms);
   await switchTo(page, "demo");
   await row(page, id).click();

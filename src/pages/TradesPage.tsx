@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useOrders, useTrades } from "@/api/hooks";
 import type { Trade } from "@/api/types";
 import Card from "@/components/shared/Card";
@@ -15,7 +16,10 @@ const FILTERS: { label: string; matches: (trade: Trade) => boolean }[] = [
 ];
 
 export default function TradesPage() {
-  const { data: trades = [], isLoading, error } = useTrades();
+  const { data: allTrades = [], isLoading, error } = useTrades();
+  const [params] = useSearchParams();
+  const orderId = params.get("order");
+  const trades = orderId ? allTrades.filter((t) => t.order_id === orderId) : allTrades;
   const { data: orders = [] } = useOrders();
   const [filter, setFilter] = useState(FILTERS[0]);
 
@@ -31,6 +35,15 @@ export default function TradesPage() {
           correction and cancellation.
         </p>
       </div>
+
+      {orderId && (
+        <p className="text-sm text-slate-700">
+          Only the trades of order {orderId}.{" "}
+          <Link to="/trades" className="text-blue-600 hover:text-blue-800">
+            Show all trades
+          </Link>
+        </p>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((option) => (

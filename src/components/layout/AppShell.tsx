@@ -12,7 +12,7 @@ export default function AppShell() {
     return registerShortcuts((action) => {
       switch (action) {
         case "new-order":
-          navigate("/orders");
+          navigate("/?new");
           break;
         case "refresh":
           queryClient.invalidateQueries();

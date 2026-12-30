@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useCreditOptions, useCreditUtilizations, useOrders, useProposals, useTrades } from "@/api/hooks";
 import { useAuth } from "@/auth/AuthContext";
 import { isTrader } from "@/auth/isTrader";
@@ -24,7 +25,9 @@ export default function DeskPage() {
   // Traders work every order; whoever only enters them starts with their own
   const entersOnly = may("place_order") && !may("execute_trade");
   const [mineOnly, setMineOnly] = useState(entersOnly);
-  const [entering, setEntering] = useState(false);
+  // In the address, so that the F2 key opens the form from any page
+  const [params, setParams] = useSearchParams();
+  const entering = may("place_order") && params.has("new");
   // Only a click changes this. The list is refreshed all the time, and the order under someone's
   // Accept button must never be swapped for another.
   const [selectedId, setSelectedId] = useState("");
@@ -50,7 +53,7 @@ export default function DeskPage() {
           </label>
           {may("place_order") && (
             <button
-              onClick={() => setEntering(!entering)}
+              onClick={() => setParams(entering ? {} : { new: "" }, { replace: true })}
               aria-expanded={entering}
               className={entering ? secondaryButton : primaryButton}
             >
@@ -72,7 +75,7 @@ export default function DeskPage() {
             key={selectedId}
             row={rows.find((r) => r.id === selectedId)}
             order={orders.data?.find((o) => o.order_id === selectedId)}
-            proposal={proposals.data?.find((p) => p.proposal_id === selectedId)}
+            proposal={proposals.data?.find((p) => selectedId && [p.proposal_id, p.order_id].includes(selectedId))}
           />
         </div>
       </div>

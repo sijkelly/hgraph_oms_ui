@@ -5,7 +5,7 @@ import { creditChoices, isOnCreditHold } from "@/components/credit/creditChoices
 /** What a status colour tells the user: amber to act, red for a problem, green when finished, grey under way. */
 export type Tone = "act" | "problem" | "done" | "underway";
 
-/** One line of the desk's list: an order, or a proposal still waiting to be confirmed. */
+/** One line of the desk's list: an order, or a proposal that has not become one. */
 export interface DeskRow {
   /** The order or proposal ID */
   id: string;
@@ -59,20 +59,32 @@ function isToday(timestamp: string): boolean {
   return new Date(timestamp).toDateString() === new Date().toDateString();
 }
 
+/** Whether a draft is waiting for this user, who may enter orders and did not draft it. */
+export function isToConfirm(
+  proposal: OrderProposal,
+  userId: string,
+  entitlements: UserEntitlements | undefined,
+): boolean {
+  const canPlace = entitlements?.allowed_actions.includes("place_order") ?? false;
+  return proposal.status === "Proposed" && canPlace && proposal.proposed_by !== userId;
+}
+
 function proposalRow(proposal: OrderProposal, data: DeskData): DeskRow {
-  const canPlace = data.entitlements?.allowed_actions.includes("place_order") ?? false;
-  const needsUser = canPlace && proposal.proposed_by !== data.userId;
+  const isOpen = proposal.status === "Proposed";
+  const needsUser = isToConfirm(proposal, data.userId, data.entitlements);
+  let label = isOpen ? "Draft" : proposal.status;
+  if (needsUser) label = "To confirm";
   return {
     id: proposal.proposal_id,
-    label: needsUser ? "To confirm" : "Draft",
+    label,
     tone: needsUser ? "act" : "underway",
     terms: proposal.order,
     done: 0,
     booking: "Nothing yet",
     needsUser,
-    isUnderway: !needsUser,
+    isUnderway: isOpen && !needsUser,
     isProblem: false,
-    isFinished: false,
+    isFinished: !isOpen,
     isMine: true,
   };
 }
@@ -131,7 +143,7 @@ export function deskRows(data: DeskData): DeskRow[] {
     ? data.orders.filter((o) => o.entered_by.includes(data.userId) || !refusedOnEntry(o))
     : data.orders;
   const rows = [
-    ...data.proposals.filter((p) => p.status === "Proposed").map((p) => proposalRow(p, data)),
+    ...data.proposals.filter((p) => p.status !== "Confirmed").map((p) => proposalRow(p, data)),
     ...orders.map((o) => orderRow(o, byOrder.get(o.order_id) ?? [], data)),
   ];
   return [...rows.filter((r) => r.needsUser), ...rows.filter((r) => !r.needsUser)];

@@ -155,6 +155,7 @@ hgraph_oms_ui/
     │   │   ├── deskRows.ts            # Orders + drafts + trades -> list lines, and who must act (pure)
     │   │   ├── DeskList.tsx           # The list, with its views and counts
     │   │   ├── DeskPanel.tsx          # The order or draft picked, and what this user can do
+    │   │   ├── OrderFills.tsx         # An order's fills, with a link to them on the Trades page
     │   │   ├── DeskPosition.tsx       # Position in lots: underlyings down, months across, for traders
     │   │   ├── positionGrid.ts        # Positions -> the lines and months of that grid (pure)
     │   │   ├── DeskStatus.tsx         # Status in colour: amber act, red problem, green done, grey under way
@@ -165,14 +166,12 @@ hgraph_oms_ui/
     │   │   ├── ChatPasteEntry.tsx     # Paste + parse mode
     │   │   ├── NLPOrderEntry.tsx      # Natural language, read when submitted
     │   │   ├── OrderTicket.tsx        # Tabbed container (3 entry modes)
-    │   │   ├── OrderBlotter.tsx       # Order table with status colors + cancel
     │   │   ├── SubmittedNotice.tsx    # What happens next to an order just entered
-    │   │   ├── OrderDetailPanel.tsx   # Order terms, its trades, OrderActions
     │   │   ├── OrderActions.tsx       # Accept/reject/amend/fill/cancel, as the user's role allows
     │   │   ├── FillForm.tsx           # Record a fill (safe to retry: one fill ID per fill)
     │   │   └── AmendForm.tsx          # Change quantity and price
     │   ├── proposals/
-    │   │   ├── ProposalCard.tsx       # A drafted order beside its source message; ProposalActions
+    │   │   ├── DraftSource.tsx        # The message a draft was read from
     │   │   └── ProposalActions.tsx    # Confirm or dismiss
     │   ├── trades/
     │   │   ├── TradeTable.tsx         # Trades, and who may change them
@@ -201,8 +200,6 @@ hgraph_oms_ui/
     │   ├── DeskPage.tsx               # First screen: every order and draft, and the one picked
     │   ├── CreditPage.tsx
     │   ├── CreditApprovalsPage.tsx    # Shown only when overrides or extensions are switched on
-    │   ├── OrdersPage.tsx
-    │   ├── ProposalsPage.tsx
     │   ├── TradesPage.tsx
     │   ├── PartiesPage.tsx
     │   ├── PortfoliosPage.tsx

@@ -2,7 +2,7 @@
  * Keyboard shortcut handler for desktop (Electron) and web.
  *
  * Shortcuts:
- *   F2  — Navigate to order entry
+ *   F2  — Open the order form on the desk
  *   F5  — Refresh data (invalidate React Query cache)
  *   Escape — Close any open detail panel
  */
