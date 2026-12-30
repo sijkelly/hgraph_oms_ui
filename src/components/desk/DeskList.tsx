@@ -49,9 +49,10 @@ export default function DeskList({ rows, selectedId, onSelect }: DeskListProps) 
         })}
       </div>
 
-      <div className="overflow-x-auto">
+      {/* It scrolls by itself, so that a busy day does not push the rest of the desk out of reach */}
+      <div className="max-h-[60vh] overflow-auto">
         <table className="w-full min-w-[760px] text-[13px]">
-          <thead>
+          <thead className="sticky top-0 bg-white">
             <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
               {COLUMNS.map((name) => (
                 <th key={name} scope="col" className={cn("px-2 py-2 font-medium", RIGHT.has(name) && "text-right")}>

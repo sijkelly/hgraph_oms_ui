@@ -8,6 +8,7 @@ import type {
   CreditLimit,
   CreditOptions,
   CreditUtilization,
+  DeskPositions,
   LegalEntity,
   TradingRelationship,
   Portfolio,
@@ -154,7 +155,7 @@ function useRefreshOrders() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["orders", "trades", "proposals", "credit-options"].map((key) => qc.invalidateQueries({ queryKey: [key] })),
+      ["orders", "trades", "positions", "proposals", "credit-options"].map((key) => qc.invalidateQueries({ queryKey: [key] })),
     );
 }
 
@@ -244,6 +245,14 @@ export function useTrades() {
   return useQuery({
     queryKey: ["trades"],
     queryFn: () => get<Trade[]>("/api/v1/trades"),
+    refetchInterval: 5_000,
+  });
+}
+
+export function usePositions() {
+  return useQuery({
+    queryKey: ["positions"],
+    queryFn: () => get<DeskPositions>("/api/v1/positions"),
     refetchInterval: 5_000,
   });
 }
