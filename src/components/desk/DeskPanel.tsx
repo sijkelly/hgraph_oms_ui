@@ -3,8 +3,10 @@ import type { Order, OrderProposal, OrderRequest } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { isTrader } from "@/auth/isTrader";
 import { isOnCreditHold } from "@/components/credit/creditChoices";
+import CreditLeft from "@/components/credit/CreditLeft";
 import CreditHold from "@/components/credit/CreditHold";
 import OrderActions from "@/components/orders/OrderActions";
+import { OPEN_STATUSES } from "@/components/orders/OrderFields";
 import ProposalActions from "@/components/proposals/ProposalActions";
 import Notice from "@/components/shared/Notice";
 import BookingStatus from "@/components/trades/BookingStatus";
@@ -96,6 +98,9 @@ export default function DeskPanel({ row, order, proposal }: DeskPanelProps) {
             ]}
           />
           {order.reason && <Notice tone="error">{order.reason}</Notice>}
+          {OPEN_STATUSES.has(order.status) && (
+            <CreditLeft terms={order} orderId={order.order_id} hideProblem={order.status !== "Pending" || !!order.credit_hold} />
+          )}
           {hidesCredit ? (
             isOnCreditHold(order, creditOptions) && (
               <p className="text-sm text-slate-600">Not ready to trade yet. Sales is sorting it out.</p>
@@ -111,6 +116,7 @@ export default function DeskPanel({ row, order, proposal }: DeskPanelProps) {
       {proposal && (
         <>
           <Terms terms={proposal.order} extra={[["Drafted by", proposal.proposed_by]]} />
+          {proposal.status === "Proposed" && <CreditLeft terms={proposal.order} />}
           <div className="space-y-2 text-sm">
             <h3 className="text-xs text-slate-500">Original message</h3>
             {proposal.source_text ? (
