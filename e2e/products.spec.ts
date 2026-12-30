@@ -261,3 +261,20 @@ test("a trader answers with a differential, and Sales orders at it", async ({ pa
   await detail(page).getByRole("button", { name: "Buy at index +0" }).click();
   await expect(detail(page).getByRole("status")).toContainText(/ORD-\w+/);
 });
+
+test("an exchange contract that is not held to credit says so", async ({ page }) => {
+  // A stand-in for the API's answer
+  await page.route("**/credit/check?*", (route) =>
+    route.fulfill({
+      json: {
+        counterparty: "E2ECO", currency: "USD", limit: null, used: null, order_value: 34500, left: null, problem: "",
+        checked: false,
+      },
+    }),
+  );
+  await openAs(page, "sales1", ORDER_FORM);
+  await fillTicket(page, GAS_ORDER);
+  const credit = page.getByRole("region", { name: "Customer credit" });
+  await expect(credit).toContainText("Credit does not apply");
+  await expect(credit).not.toContainText("$");
+});

@@ -17,6 +17,13 @@ interface CreditLeftProps {
 
 function Figures({ room, isOption, hideProblem }: { room: CreditRoom; isOption: boolean; hideProblem: boolean }) {
   const { currency, limit, used, order_value, left, problem } = room;
+  if (room.checked === false) {
+    return (
+      <p className="text-sm text-slate-600">
+        Credit does not apply: this is an exchange contract, checked against the desk's position limits instead.
+      </p>
+    );
+  }
   const isOver = left !== null && left < 0;
   const lines: [string, number | null][] = [
     [isOption ? "This order is worth, at its strike" : "This order is worth", order_value],

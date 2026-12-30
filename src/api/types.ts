@@ -312,6 +312,8 @@ export interface CreditRoom {
   left: number | null;
   /** Why the credit check would refuse the order; empty if it would not */
   problem: string;
+  /** False for an exchange's contract that is held to position limits and not to credit; absent from older APIs */
+  checked?: boolean;
 }
 
 /** What the desk has traded in one product for one delivery month. */
