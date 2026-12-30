@@ -182,9 +182,11 @@ hgraph_oms_ui/
     │   │   └── EntityDetail.tsx       # Entity profile with credit + relationships
     │   ├── portfolios/
     │   │   └── PortfolioDetail.tsx    # Portfolio info + book hierarchy
-    │   ├── settings/                  # One section each, to read only; SettingsTable and Loaded are shared
+    │   ├── settings/                  # One section each; SettingsTable and Loaded are shared
     │   │   ├── StatusSection.tsx, PeopleSection.tsx, ProductsSection.tsx
-    │   │   └── PricesSection.tsx, RulesSection.tsx
+    │   │   ├── PricesSection.tsx, RulesSection.tsx, ChangesSection.tsx
+    │   │   ├── ChangeRateForm.tsx, ChangeRoleForm.tsx  # For administrators
+    │   │   └── roles.ts               # What a role allows, in words
     │   └── shared/
     │       ├── Card.tsx               # Reusable card component
     │       ├── Field.tsx              # Label and value

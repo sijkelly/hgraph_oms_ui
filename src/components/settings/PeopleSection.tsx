@@ -1,34 +1,67 @@
+import { useState } from "react";
 import { usePeople } from "@/api/hooks";
+import type { Person } from "@/api/types";
+import { useAuth } from "@/auth/AuthContext";
+import Notice from "@/components/shared/Notice";
+import { secondaryButton } from "@/components/shared/styles";
+import ChangeRoleForm from "./ChangeRoleForm";
 import Loaded from "./Loaded";
 import SettingsTable from "./SettingsTable";
-
-/** What each action lets a person do. One that is not here changes nothing in the platform yet. */
-const ABILITIES: Record<string, string> = {
-  view_data: "See orders, trades, credit and customers.",
-  place_order: "Enter orders and confirm drafts.",
-  execute_trade: "Accept, reject and fill orders.",
-  correct_trade: "Correct and cancel trades.",
-  approve_override_compliance: "Approve credit overrides for compliance.",
-  approve_override_credit: "Approve credit overrides for credit.",
-  approve_override_senior_management: "Approve credit overrides for senior management.",
-  view_system_status: "See whether the platform is working.",
-  manage_settings: "See who has which role.",
-};
-
-function abilities(actions: string[]): string {
-  if (actions.includes("draft_only")) return "Read and draft only. A person confirms every order.";
-  const found = Object.keys(ABILITIES).filter((action) => actions.includes(action));
-  return found.map((action) => ABILITIES[action]).join(" ") || "Nothing on these screens yet.";
-}
+import { abilities } from "./roles";
 
 export default function PeopleSection() {
+  const { userId } = useAuth();
+  const people = usePeople();
+  const [editing, setEditing] = useState<Person | "new" | null>(null);
+  const [said, setSaid] = useState("");
+
+  function edit(target: Person | "new") {
+    setSaid("");
+    setEditing(target);
+  }
+
+  /** The API refuses the same two. */
+  function change(person: Person) {
+    if (person.user_id === userId) return "You: ask another administrator";
+    if (person.allowed_actions.includes("draft_only")) return "Fixed";
+    return (
+      <button onClick={() => edit(person)} aria-label={`Change ${person.user_id}`} className={secondaryButton}>
+        Change
+      </button>
+    );
+  }
+
   return (
-    <Loaded query={usePeople()}>
-      {(people) => (
-        <SettingsTable
-          columns={["Person", "Role", "Can do"]}
-          rows={people.map((person) => [person.user_id, person.role, abilities(person.allowed_actions)])}
-        />
+    <Loaded query={people}>
+      {(data) => (
+        <>
+          {said && <Notice tone="success">{said}</Notice>}
+          {editing ? (
+            <ChangeRoleForm
+              key={editing === "new" ? "" : editing.user_id}
+              person={editing === "new" ? undefined : editing}
+              people={data}
+              onDone={(text) => {
+                setSaid(text);
+                setEditing(null);
+              }}
+              onClose={() => setEditing(null)}
+            />
+          ) : (
+            <button onClick={() => edit("new")} className={secondaryButton}>
+              Add a person
+            </button>
+          )}
+          <SettingsTable
+            columns={["Person", "Role", "Can do", ""]}
+            rows={data.map((person) => [
+              person.user_id,
+              person.role,
+              abilities(person.allowed_actions),
+              change(person),
+            ])}
+          />
+        </>
       )}
     </Loaded>
   );
