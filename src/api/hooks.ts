@@ -17,6 +17,8 @@ import type {
   Order,
   OrderProposal,
   OrderRequest,
+  PricedTerms,
+  PriceRequest,
   Trade,
   NLPParseResponse,
   UserEntitlements,
@@ -156,7 +158,7 @@ function useRefreshOrders() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["orders", "trades", "positions", "proposals", "credit-options", "credit-room"].map((key) => qc.invalidateQueries({ queryKey: [key] })),
+      ["orders", "trades", "positions", "proposals", "price-requests", "credit-options", "credit-room"].map((key) => qc.invalidateQueries({ queryKey: [key] })),
     );
 }
 
@@ -356,6 +358,59 @@ export function useDismissProposal() {
   return useMutation({
     mutationFn: ({ proposalId, reason }: { proposalId: string; reason: string }) =>
       post<OrderProposal>(`/api/v1/proposals/${encodeURIComponent(proposalId)}/dismiss`, { reason }),
+    onSettled: () => void refresh(),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Price requests
+// ---------------------------------------------------------------------------
+
+export function usePriceRequests() {
+  return useQuery({
+    queryKey: ["price-requests"],
+    queryFn: () => get<PriceRequest[]>("/api/v1/price-requests"),
+    refetchInterval: 5_000,
+  });
+}
+
+export function useAskForPrice() {
+  const refresh = useRefreshOrders();
+  return useMutation({
+    mutationFn: (data: PricedTerms & { note: string }) => post<PriceRequest>("/api/v1/price-requests", data),
+    onSettled: () => void refresh(),
+  });
+}
+
+/** A trader's answer: a first price, or a new one in place of the last. */
+export function useQuotePrice(requestId: string) {
+  const refresh = useRefreshOrders();
+  return useMutation({
+    mutationFn: (data: { price: string; valid_minutes: number }) =>
+      post<PriceRequest>(`/api/v1/price-requests/${encodeURIComponent(requestId)}/quote`, data),
+    onSettled: () => void refresh(),
+  });
+}
+
+/** Place the order as the signed-in user. The API refuses it if `price` is no longer the quote. */
+export function useOrderAtQuote(requestId: string) {
+  const refresh = useRefreshOrders();
+  return useMutation({
+    mutationFn: (price: string) =>
+      post<Order>(`/api/v1/price-requests/${encodeURIComponent(requestId)}/order`, { price }),
+    onSettled: () => void refresh(),
+  });
+}
+
+/** Ask for a fresh price, decline to give one, or withdraw the request. */
+export function useChangePriceRequest(requestId: string) {
+  const refresh = useRefreshOrders();
+  return useMutation({
+    mutationFn: ({ action, reason }: { action: "ask-again" | "decline" | "withdraw"; reason?: string }) =>
+      post<PriceRequest>(
+        `/api/v1/price-requests/${encodeURIComponent(requestId)}/${action}`,
+        action === "ask-again" ? undefined : { reason: reason ?? "" },
+      ),
     onSettled: () => void refresh(),
   });
 }

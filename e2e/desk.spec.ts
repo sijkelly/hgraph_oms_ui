@@ -66,7 +66,7 @@ test("Sales starts with their own orders, and can see everyone's", async ({ page
   await openAs(page, "sales1", "/");
   await expect(line(page, own)).toBeVisible();
   await expect(line(page, other)).toHaveCount(0);
-  await page.getByLabel("Only drafts and orders I entered").uncheck();
+  await page.getByLabel("Only drafts and what I entered").uncheck();
   await expect(line(page, other)).toBeVisible();
 });
 

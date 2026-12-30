@@ -154,7 +154,7 @@ hgraph_oms_ui/
     │   │   ├── CreditMessages.tsx     # Messages to credit and their delivery
     │   │   └── creditChoices.ts       # What a user can decide (the API checks the same rules)
     │   ├── desk/
-    │   │   ├── deskRows.ts            # Orders + drafts + trades -> list lines, and who must act (pure)
+    │   │   ├── deskRows.ts            # Orders + drafts + price requests + trades -> list lines, and who must act (pure)
     │   │   ├── DeskList.tsx           # The list, with its views and counts
     │   │   ├── DeskPanel.tsx          # The order or draft picked, and what this user can do
     │   │   ├── OrderFills.tsx         # An order's fills, with a link to them on the Trades page
@@ -172,6 +172,11 @@ hgraph_oms_ui/
     │   │   ├── OrderActions.tsx       # Accept/reject/amend/fill/cancel, as the user's role allows
     │   │   ├── FillForm.tsx           # Record a fill (safe to retry: one fill ID per fill)
     │   │   └── AmendForm.tsx          # Change quantity and price
+    │   ├── prices/                    # Sales asks a trader for a price, and orders at the answer
+    │   │   ├── AskForPrice.tsx        # Under the order form, for Sales
+    │   │   ├── PriceRequestDetail.tsx # Where a request stands, on the desk's panel
+    │   │   ├── AnswerPriceRequest.tsx # A trader's price and how long it stands, or a refusal
+    │   │   └── TakeQuote.tsx          # Order at the price seen, ask again or withdraw
     │   ├── proposals/
     │   │   ├── DraftSource.tsx        # The message a draft was read from
     │   │   └── ProposalActions.tsx    # Confirm or dismiss

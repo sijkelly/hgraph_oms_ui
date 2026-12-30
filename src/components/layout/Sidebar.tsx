@@ -10,9 +10,9 @@ import {
   LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useCreditOptions, useOrders, useProposals } from "@/api/hooks";
+import { useCreditOptions, useOrders, usePriceRequests, useProposals } from "@/api/hooks";
 import { creditChoices, hasCreditOptions } from "@/components/credit/creditChoices";
-import { isToConfirm } from "@/components/desk/deskRows";
+import { isPriceWaiting, isToConfirm } from "@/components/desk/deskRows";
 import { useAuth } from "@/auth/AuthContext";
 import { isTrader } from "@/auth/isTrader";
 
@@ -29,6 +29,7 @@ const links = [
 export default function Sidebar() {
   const { displayName, entitlements, signOut, userId } = useAuth();
   const { data: proposals = [] } = useProposals();
+  const { data: priceRequests = [] } = usePriceRequests();
   const { data: creditOptions } = useCreditOptions();
   const showCredit = !isTrader(entitlements);
   const showApprovals = showCredit && hasCreditOptions(creditOptions);
@@ -36,7 +37,9 @@ export default function Sidebar() {
 
   // What is waiting for a decision, per link
   const waiting: Record<string, number> = {
-    "/": proposals.filter((p) => isToConfirm(p, userId, entitlements)).length,
+    "/":
+      proposals.filter((p) => isToConfirm(p, userId, entitlements)).length +
+      priceRequests.filter((r) => isPriceWaiting(r, userId, entitlements)).length,
     "/credit-approvals": orders.filter(
       (o) => creditChoices(o, creditOptions, userId, entitlements).isWaitingForUser,
     ).length,

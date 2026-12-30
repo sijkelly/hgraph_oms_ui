@@ -1,0 +1,54 @@
+import { useState } from "react";
+import { describeError } from "@/api/client";
+import { useAskForPrice } from "@/api/hooks";
+import { useAuth } from "@/auth/AuthContext";
+import { isTrader } from "@/auth/isTrader";
+import type { OrderFormData } from "@/components/orders/OrderFields";
+import Notice from "@/components/shared/Notice";
+import { inputClass, secondaryButton } from "@/components/shared/styles";
+import { cn } from "@/lib/utils";
+
+/** Ask the desk to price the order being typed. For Sales: a trader knows the price. */
+export default function AskForPrice({ terms, isComplete }: { terms: OrderFormData; isComplete: boolean }) {
+  const { entitlements } = useAuth();
+  const ask = useAskForPrice();
+  const [note, setNote] = useState("");
+  if (isTrader(entitlements)) return null;
+
+  function handleAsk() {
+    // The order's own price and type are left out: the trader's answer decides both
+    const { instrument, side, quantity, unit, counterparty, delivery_period, portfolio, book } = terms;
+    ask.mutate(
+      { instrument, side, quantity, unit, counterparty, delivery_period, portfolio, book, note: note.trim() },
+      { onSuccess: () => setNote("") },
+    );
+  }
+
+  return (
+    <section aria-label="Ask for a price" className="space-y-3 border-t border-slate-200 pt-4">
+      <p className="text-sm text-slate-600">No price yet? Ask a trader. Nothing is ordered until you accept their price.</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="text-xs font-medium text-slate-600">
+          Note for the trader (optional)
+          <input
+            type="text"
+            maxLength={500}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className={cn(inputClass, "w-96")}
+          />
+        </label>
+        <button type="button" onClick={handleAsk} disabled={!isComplete || ask.isPending} className={secondaryButton}>
+          {ask.isPending ? "Asking..." : "Ask for a Price"}
+        </button>
+      </div>
+      {ask.isSuccess && (
+        <Notice tone="success">
+          Asked for a price on {ask.data.terms.quantity} {ask.data.terms.unit} of {ask.data.terms.instrument} (
+          {ask.data.request_id}). It shows on the desk when a trader answers.
+        </Notice>
+      )}
+      {ask.isError && <Notice tone="error">Price not asked for: {describeError(ask.error)}</Notice>}
+    </section>
+  );
+}
