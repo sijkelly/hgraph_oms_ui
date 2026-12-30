@@ -261,6 +261,8 @@ export interface Position {
   sold: number;
   /** Above zero when the desk is long, below when it is short */
   net: number;
+  /** The same in lots, or null if the product has no lot size */
+  net_lots: number | null;
   trades: number;
 }
 

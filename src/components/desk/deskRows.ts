@@ -1,5 +1,6 @@
 import type { CreditOptions, Order, OrderProposal, OrderRequest, Trade, UserEntitlements } from "@/api/types";
-import { creditChoices } from "@/components/credit/creditChoices";
+import { isTrader } from "@/auth/isTrader";
+import { creditChoices, isOnCreditHold } from "@/components/credit/creditChoices";
 
 /** What a status colour tells the user: amber to act, red for a problem, green when finished, grey under way. */
 export type Tone = "act" | "problem" | "done" | "underway";
@@ -79,14 +80,14 @@ function proposalRow(proposal: OrderProposal, data: DeskData): DeskRow {
 function orderRow(order: Order, trades: Trade[], data: DeskData): DeskRow {
   const { userId, entitlements, creditOptions } = data;
   const booking = bookingOf(trades);
-  const isHeld = order.status === "Pending" && !!order.credit_hold;
+  const isHeld = isOnCreditHold(order, creditOptions);
   const canAccept =
     order.status === "Pending" && !isHeld && (entitlements?.allowed_actions.includes("execute_trade") ?? false);
   const needsUser = canAccept || creditChoices(order, creditOptions, userId, entitlements).isWaitingForUser;
   const underway = UNDERWAY_LABELS[order.status];
 
   let label = underway ?? order.status;
-  if (isHeld) label = "Credit hold";
+  if (isHeld) label = isTrader(entitlements) ? "Not ready" : "Credit hold";
   else if (canAccept) label = "To accept";
 
   let tone: Tone = underway ? "underway" : "done";
@@ -110,6 +111,14 @@ function orderRow(order: Order, trades: Trade[], data: DeskData): DeskRow {
   };
 }
 
+/**
+ * Whether credit or another check refused the order as it was entered, so that no trader could ever work it.
+ * A trader who rejects an order is its last user, and did not enter it.
+ */
+function refusedOnEntry(order: Order): boolean {
+  return order.status === "Rejected" && order.entered_by.includes(order.updated_by);
+}
+
 /** Everything on the desk, what needs this user first and otherwise as the API lists it: latest first. */
 export function deskRows(data: DeskData): DeskRow[] {
   const byOrder = new Map<string, Trade[]>();
@@ -118,9 +127,12 @@ export function deskRows(data: DeskData): DeskRow[] {
     if (found) found.push(trade);
     else byOrder.set(trade.order_id, [trade]);
   }
+  const orders = isTrader(data.entitlements)
+    ? data.orders.filter((o) => o.entered_by.includes(data.userId) || !refusedOnEntry(o))
+    : data.orders;
   const rows = [
     ...data.proposals.filter((p) => p.status === "Proposed").map((p) => proposalRow(p, data)),
-    ...data.orders.map((o) => orderRow(o, byOrder.get(o.order_id) ?? [], data)),
+    ...orders.map((o) => orderRow(o, byOrder.get(o.order_id) ?? [], data)),
   ];
   return [...rows.filter((r) => r.needsUser), ...rows.filter((r) => !r.needsUser)];
 }

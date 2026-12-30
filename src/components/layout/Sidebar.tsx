@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { useCreditOptions, useOrders, useProposals } from "@/api/hooks";
 import { creditChoices, hasCreditOptions } from "@/components/credit/creditChoices";
 import { useAuth } from "@/auth/AuthContext";
+import { isTrader } from "@/auth/isTrader";
 
 const links = [
   { to: "/", label: "Desk", icon: LayoutDashboard },
@@ -32,7 +33,8 @@ export default function Sidebar() {
   const { displayName, entitlements, signOut, userId } = useAuth();
   const { data: proposals = [] } = useProposals();
   const { data: creditOptions } = useCreditOptions();
-  const showApprovals = hasCreditOptions(creditOptions);
+  const showCredit = !isTrader(entitlements);
+  const showApprovals = showCredit && hasCreditOptions(creditOptions);
   const { data: orders = [] } = useOrders(showApprovals);
 
   // What is waiting for a decision, per link
@@ -43,6 +45,10 @@ export default function Sidebar() {
     ).length,
   };
 
+  const shown = links.filter(
+    ({ to }) => (to !== "/credit" || showCredit) && (to !== "/credit-approvals" || showApprovals),
+  );
+
   return (
     <aside className="w-56 shrink-0 bg-[var(--color-sidebar-bg)] text-[var(--color-sidebar-text)] flex flex-col">
       <div className="px-5 py-4 text-lg font-semibold tracking-tight border-b border-white/10">
@@ -50,7 +56,7 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex-1 py-3">
-        {links.filter(({ to }) => to !== "/credit-approvals" || showApprovals).map(({ to, label, icon: Icon }) => (
+        {shown.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}

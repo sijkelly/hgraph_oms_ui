@@ -70,7 +70,7 @@ test("live credit figures arrive over the signed-in connection", async ({ page }
     .waitForEvent("websocket", (ws) => ws.url().endsWith("/ws/credit"))
     .then((ws) => ws.waitForEvent("framereceived"));
   await page.goto("/");
-  await signIn(page, "demo");
+  await signIn(page, "sales1");
   await page.getByRole("link", { name: "Credit", exact: true }).click();
   expect(String((await received).payload)).toContain("credit.limits");
 });
