@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { describeError } from "@/api/client";
 import { useCreateOrder } from "@/api/hooks";
 import { EMPTY_ORDER, type OrderFormData, type ParsedOrder } from "./OrderFields";
+import AskForPrice from "@/components/prices/AskForPrice";
 import CreditLeft from "@/components/credit/CreditLeft";
 import StructuredOrderForm from "./StructuredOrderForm";
 import SubmittedNotice from "./SubmittedNotice";
@@ -105,6 +106,7 @@ export default function OrderTicket() {
             <div className="max-w-md">
               <CreditLeft terms={formData} />
             </div>
+            <AskForPrice terms={formData} isComplete={!!isComplete} />
           </div>
         )}
         {mode === "paste" && <ChatPasteEntry onParsed={handleParsed} />}

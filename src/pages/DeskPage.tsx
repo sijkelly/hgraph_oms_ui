@@ -1,6 +1,14 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useCreditOptions, useCreditUtilizations, useOrders, useProposals, useTrades, useUnconfirmedTrades } from "@/api/hooks";
+import {
+  useCreditOptions,
+  useCreditUtilizations,
+  useOrders,
+  usePriceRequests,
+  useProposals,
+  useTrades,
+  useUnconfirmedTrades,
+} from "@/api/hooks";
 import { useAuth } from "@/auth/AuthContext";
 import { isTrader } from "@/auth/isTrader";
 import CreditSummary from "@/components/credit/CreditSummary";
@@ -12,11 +20,12 @@ import OrderTicket from "@/components/orders/OrderTicket";
 import Notice from "@/components/shared/Notice";
 import { primaryButton, secondaryButton } from "@/components/shared/styles";
 
-/** The first screen for sales and trading: one list of orders and drafts, and the one picked beside it. */
+/** The first screen for sales and trading: one list of orders, drafts and price requests, and the one picked beside it. */
 export default function DeskPage() {
   const { userId, entitlements } = useAuth();
   const orders = useOrders();
   const proposals = useProposals();
+  const priceRequests = usePriceRequests();
   const trades = useTrades();
   const unconfirmed = useUnconfirmedTrades();
   const { data: creditOptions } = useCreditOptions();
@@ -36,13 +45,14 @@ export default function DeskPage() {
   const rows = deskRows({
     orders: orders.data ?? [],
     proposals: proposals.data ?? [],
+    priceRequests: priceRequests.data ?? [],
     trades: trades.data ?? [],
     unconfirmed: unconfirmed.data ?? [],
     creditOptions,
     userId,
     entitlements,
   }).filter((row) => !mineOnly || row.isMine);
-  const error = orders.error ?? proposals.error ?? trades.error ?? unconfirmed.error;
+  const error = orders.error ?? proposals.error ?? priceRequests.error ?? trades.error ?? unconfirmed.error;
 
   return (
     <div className="space-y-4">
@@ -51,7 +61,7 @@ export default function DeskPage() {
         <div className="flex flex-wrap items-center gap-4">
           <label className="flex items-center gap-2 text-sm text-slate-600">
             <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} />
-            Only drafts and orders I entered
+            Only drafts and what I entered
           </label>
           {may("place_order") && (
             <button
@@ -78,6 +88,7 @@ export default function DeskPage() {
             row={rows.find((r) => r.id === selectedId)}
             order={orders.data?.find((o) => o.order_id === selectedId)}
             proposal={proposals.data?.find((p) => selectedId && [p.proposal_id, p.order_id].includes(selectedId))}
+            priceRequest={priceRequests.data?.find((r) => selectedId && [r.request_id, r.order_id].includes(selectedId))}
           />
         </div>
       </div>

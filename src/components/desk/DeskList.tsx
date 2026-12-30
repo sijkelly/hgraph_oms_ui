@@ -10,8 +10,8 @@ interface DeskListProps {
   onSelect: (id: string) => void;
 }
 
-const COLUMNS = ["Status", "Customer", "Side", "Quantity", "Product", "Delivery", "Limit", "Done", "Trade"];
-const RIGHT = new Set(["Quantity", "Limit"]);
+const COLUMNS = ["Status", "Customer", "Side", "Quantity", "Product", "Delivery", "Price", "Done", "Trade"];
+const RIGHT = new Set(["Quantity", "Price"]);
 
 /** The colour of a view's count: only what needs someone stands out. */
 function countColor(name: string, count: number): string {
@@ -20,7 +20,7 @@ function countColor(name: string, count: number): string {
   return "bg-slate-200 text-slate-900";
 }
 
-/** Every order and draft on the desk, in views with a count each. */
+/** Every order, draft and price request on the desk, in views with a count each. */
 export default function DeskList({ rows, selectedId, onSelect }: DeskListProps) {
   const [view, setView] = useState(VIEWS[0]);
   const shown = rows.filter(view.matches);

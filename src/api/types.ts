@@ -204,6 +204,33 @@ export interface Product {
   lot_unit: string;
 }
 
+export type PriceRequestStatus = "Asked" | "Quoted" | "Ordered" | "Declined" | "Withdrawn";
+
+/** What is to be priced: an order without its price */
+export type PricedTerms = Omit<OrderRequest, "price" | "order_type">;
+
+/** Sales asking the desk for a price, and the trader's answer. */
+export interface PriceRequest {
+  request_id: string;
+  status: PriceRequestStatus;
+  terms: PricedTerms;
+  note: string;
+  asked_by: string;
+  asked_at: string;
+  /** The latest quote; empty until there is one */
+  price: string;
+  valid_until: string;
+  /** Whether the quote's time has run out, by the API's clock */
+  expired: boolean;
+  quoted_by: string;
+  quoted_at: string;
+  closed_by: string;
+  closed_at: string;
+  /** Set once ordered */
+  order_id: string;
+  reason: string;
+}
+
 export type ProposalStatus = "Proposed" | "Confirmed" | "Dismissed";
 
 /** An order drafted for a person to confirm or dismiss. */

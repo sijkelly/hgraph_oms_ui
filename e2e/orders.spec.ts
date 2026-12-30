@@ -137,7 +137,7 @@ test("a user without permission to trade is not offered the buttons", async ({ p
   await openAs(page, "admin", ORDER_FORM);
   const id = await enterOrder(page, GAS_ORDER);
   await switchTo(page, "sales1");
-  await page.getByLabel("Only drafts and orders I entered").uncheck();
+  await page.getByLabel("Only drafts and what I entered").uncheck();
   await row(page, id).click();
   await expect(detail(page)).toContainText("Waiting for a trader to accept it");
   await expect(detail(page).getByRole("button", { name: "Accept Order" })).toHaveCount(0);

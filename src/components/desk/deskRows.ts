@@ -1,13 +1,13 @@
-import type { CreditOptions, Order, OrderProposal, OrderRequest, Trade, UserEntitlements } from "@/api/types";
+import type { CreditOptions, Order, OrderProposal, OrderRequest, PriceRequest, Trade, UserEntitlements } from "@/api/types";
 import { isTrader } from "@/auth/isTrader";
 import { creditChoices, isOnCreditHold } from "@/components/credit/creditChoices";
 
 /** What a status colour tells the user: amber to act, red for a problem, green when finished, grey under way. */
 export type Tone = "act" | "problem" | "done" | "underway";
 
-/** One line of the desk's list: an order, or a proposal that has not become one. */
+/** One line of the desk's list: an order, or a proposal or price request that has not become one. */
 export interface DeskRow {
-  /** The order or proposal ID */
+  /** The order, proposal or price request ID */
   id: string;
   label: string;
   tone: Tone;
@@ -21,13 +21,14 @@ export interface DeskRow {
   isUnderway: boolean;
   isProblem: boolean;
   isFinished: boolean;
-  /** Whether this user entered it, or it is a draft that anyone on the desk can take */
+  /** Whether this user entered it or asked for its price, or it is a draft that anyone on the desk can take */
   isMine: boolean;
 }
 
 export interface DeskData {
   orders: Order[];
   proposals: OrderProposal[];
+  priceRequests: PriceRequest[];
   trades: Trade[];
   /** Versions of trades that the ETRM refused or has not answered for */
   unconfirmed: Trade[];
@@ -102,6 +103,54 @@ function proposalRow(proposal: OrderProposal, data: DeskData): DeskRow {
   };
 }
 
+/** Whether a price request is this user's to answer: a trader's, unless they asked it themselves. */
+export function canAnswer(request: PriceRequest, userId: string, entitlements: UserEntitlements | undefined): boolean {
+  return isTrader(entitlements) && request.asked_by !== userId;
+}
+
+/** Whether a price request is waiting for this user: a trader to price it, or whoever asked to take the price. */
+export function isPriceWaiting(
+  request: PriceRequest,
+  userId: string,
+  entitlements: UserEntitlements | undefined,
+): boolean {
+  if (request.status === "Asked") return canAnswer(request, userId, entitlements);
+  return request.status === "Quoted" && request.asked_by === userId;
+}
+
+function priceRequestRow(request: PriceRequest, data: DeskData): DeskRow {
+  const isMine = request.asked_by === data.userId;
+  const isAsked = request.status === "Asked";
+  const isQuoted = request.status === "Quoted";
+  const needsUser = isPriceWaiting(request, data.userId, data.entitlements);
+
+  let label: string = request.status;
+  if (isAsked) label = needsUser ? "To price" : "Price asked";
+  else if (isQuoted && request.expired) label = "Price expired";
+  else if (isQuoted) label = isMine ? "Price ready" : "Priced";
+
+  // Whoever asked has to hear that there will be no price, on the day
+  const isRefusal = request.status === "Declined" && isMine && isToday(request.closed_at);
+  let tone: Tone = "underway";
+  if (needsUser) tone = "act";
+  else if (isRefusal) tone = "problem";
+
+  return {
+    id: request.request_id,
+    label,
+    tone,
+    terms: { ...request.terms, price: request.price, order_type: "" },
+    done: 0,
+    booking: "Nothing yet",
+    isTradeStuck: false,
+    needsUser,
+    isUnderway: (isAsked || isQuoted) && !needsUser,
+    isProblem: isRefusal,
+    isFinished: !isAsked && !isQuoted,
+    isMine,
+  };
+}
+
 function orderRow(order: Order, trades: Trade[], unconfirmed: Trade[], data: DeskData): DeskRow {
   const { userId, entitlements, creditOptions } = data;
   const booking = bookingOf(trades, unconfirmed);
@@ -164,6 +213,7 @@ export function deskRows(data: DeskData): DeskRow[] {
     : data.orders;
   const rows = [
     ...data.proposals.filter((p) => p.status !== "Confirmed").map((p) => proposalRow(p, data)),
+    ...data.priceRequests.filter((r) => r.status !== "Ordered").map((r) => priceRequestRow(r, data)),
     ...orders.map((o) => orderRow(o, trades.get(o.order_id) ?? [], unconfirmed.get(o.order_id) ?? [], data)),
   ];
   return [...rows.filter((r) => r.needsUser), ...rows.filter((r) => !r.needsUser)];
