@@ -4,9 +4,9 @@ import { AuthProvider } from "@/auth/AuthContext";
 import AuthGate from "@/auth/AuthGate";
 import SSOCallback from "@/auth/SSOCallback";
 import AppShell from "@/components/layout/AppShell";
-import Dashboard from "@/pages/Dashboard";
 import CreditApprovalsPage from "@/pages/CreditApprovalsPage";
 import CreditPage from "@/pages/CreditPage";
+import DeskPage from "@/pages/DeskPage";
 import OrdersPage from "@/pages/OrdersPage";
 import PartiesPage from "@/pages/PartiesPage";
 import PortfoliosPage from "@/pages/PortfoliosPage";
@@ -39,7 +39,7 @@ export default function App() {
                 </AuthGate>
               }
             >
-              <Route index element={<Dashboard />} />
+              <Route index element={<DeskPage />} />
               <Route path="credit" element={<CreditPage />} />
               <Route path="credit-approvals" element={<CreditApprovalsPage />} />
               <Route path="orders" element={<OrdersPage />} />

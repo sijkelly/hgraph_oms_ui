@@ -1,11 +1,63 @@
 @import "tailwindcss";
 
+/*
+ * The app is dark, so each scale runs from dark (50) to light (900): the reverse of Tailwind's own.
+ * "white" is the panel colour, and the text colour on the light blue of a main button.
+ */
+@theme {
+  --color-white: #141d23;
+  --color-slate-50: #1d2930;
+  --color-slate-100: #24323b;
+  --color-slate-200: #2b3942;
+  --color-slate-300: #4a5c68;
+  --color-slate-400: #95a6b0;
+  --color-slate-500: #a3b3bd;
+  --color-slate-600: #b9c6ce;
+  --color-slate-700: #cbd5db;
+  --color-slate-800: #dde4e8;
+  --color-slate-900: #e8eef1;
+  --color-gray-100: #24323b;
+  --color-gray-500: #a3b3bd;
+  --color-gray-800: #dde4e8;
+  --color-blue-50: #182a3f;
+  --color-blue-100: #1f3550;
+  --color-blue-200: #2d4a6d;
+  --color-blue-300: #41689a;
+  --color-blue-500: #8ab8ff;
+  --color-blue-600: #8ab8ff;
+  --color-blue-700: #a9cbff;
+  --color-blue-800: #b7d3ff;
+  --color-red-50: #3a1c1a;
+  --color-red-100: #4a2320;
+  --color-red-200: #6e332e;
+  --color-red-500: #f0786b;
+  --color-red-600: #ff9c8f;
+  --color-red-700: #ff9c8f;
+  --color-red-800: #ffb4a9;
+  --color-amber-50: #33260f;
+  --color-amber-100: #3f2f10;
+  --color-amber-200: #5e4718;
+  --color-amber-400: #f5bc4f;
+  --color-amber-500: #f5bc4f;
+  --color-amber-600: #f5bc4f;
+  --color-amber-800: #ffd48a;
+  --color-yellow-100: #3f2f10;
+  --color-yellow-800: #ffd48a;
+  --color-green-50: #14301f;
+  --color-green-100: #183d27;
+  --color-green-200: #245a3a;
+  --color-green-500: #4fb97a;
+  --color-green-600: #7fd6a0;
+  --color-green-800: #a6e9bf;
+}
+
 :root {
-  --color-primary: #1e40af;
-  --color-primary-light: #3b82f6;
-  --color-sidebar-bg: #0f172a;
+  color-scheme: dark;
+  --color-primary: #8ab8ff;
+  --color-primary-light: #a9cbff;
+  --color-sidebar-bg: #141d23;
   --color-sidebar-text: #e2e8f0;
-  --color-sidebar-hover: #1e293b;
+  --color-sidebar-hover: #1d2930;
   --color-danger: #dc2626;
   --color-warning: #f59e0b;
   --color-success: #16a34a;
@@ -20,8 +72,8 @@ body {
     "Segoe UI",
     Roboto,
     sans-serif;
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: #0c1216;
+  color: #e8eef1;
 }
 
 #root {

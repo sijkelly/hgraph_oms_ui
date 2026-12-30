@@ -1,0 +1,86 @@
+import { useState } from "react";
+import { useCreditOptions, useCreditUtilizations, useOrders, useProposals, useTrades } from "@/api/hooks";
+import { useAuth } from "@/auth/AuthContext";
+import CreditSummary from "@/components/credit/CreditSummary";
+import DeskList from "@/components/desk/DeskList";
+import DeskPanel from "@/components/desk/DeskPanel";
+import { deskRows } from "@/components/desk/deskRows";
+import OrderTicket from "@/components/orders/OrderTicket";
+import Notice from "@/components/shared/Notice";
+import { primaryButton, secondaryButton } from "@/components/shared/styles";
+
+/** The first screen for sales and trading: one list of orders and drafts, and the one picked beside it. */
+export default function DeskPage() {
+  const { userId, entitlements } = useAuth();
+  const orders = useOrders();
+  const proposals = useProposals();
+  const trades = useTrades();
+  const { data: creditOptions } = useCreditOptions();
+  const { data: utilizations = [] } = useCreditUtilizations();
+
+  const may = (action: string) => entitlements?.allowed_actions.includes(action) ?? false;
+  // Traders work every order; whoever only enters them starts with their own
+  const entersOnly = may("place_order") && !may("execute_trade");
+  const [mineOnly, setMineOnly] = useState(entersOnly);
+  const [entering, setEntering] = useState(false);
+  // Only a click changes this. The list is refreshed all the time, and the order under someone's
+  // Accept button must never be swapped for another.
+  const [selectedId, setSelectedId] = useState("");
+
+  const rows = deskRows({
+    orders: orders.data ?? [],
+    proposals: proposals.data ?? [],
+    trades: trades.data ?? [],
+    creditOptions,
+    userId,
+    entitlements,
+  }).filter((row) => !mineOnly || row.isMine);
+  const error = orders.error ?? proposals.error ?? trades.error;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-slate-900">{entersOnly ? "Sales desk" : "Trading desk"}</h1>
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="flex items-center gap-2 text-sm text-slate-600">
+            <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} />
+            Only drafts and orders I entered
+          </label>
+          {may("place_order") && (
+            <button
+              onClick={() => setEntering(!entering)}
+              aria-expanded={entering}
+              className={entering ? secondaryButton : primaryButton}
+            >
+              {entering ? "Close order form" : "New order"}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {error && <Notice tone="error">The desk could not be refreshed: {error.message}</Notice>}
+      {entering && <OrderTicket />}
+
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="min-w-0 flex-[999_1_640px] space-y-4">
+          <DeskList rows={rows} selectedId={selectedId} onSelect={setSelectedId} />
+        </div>
+        <div className="min-w-0 flex-[1_1_340px]">
+          <DeskPanel
+            key={selectedId}
+            row={rows.find((r) => r.id === selectedId)}
+            order={orders.data?.find((o) => o.order_id === selectedId)}
+            proposal={proposals.data?.find((p) => p.proposal_id === selectedId)}
+          />
+        </div>
+      </div>
+
+      <section>
+        <h2 className="mb-3 text-lg font-semibold text-slate-800">Credit room</h2>
+        <CreditSummary
+          utilizations={[...utilizations].sort((a, b) => b.utilization_percentage - a.utilization_percentage)}
+        />
+      </section>
+    </div>
+  );
+}

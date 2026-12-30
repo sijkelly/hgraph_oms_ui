@@ -1,0 +1,94 @@
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { GAS_ORDER, getJson, openAs, propose } from "./helpers";
+
+async function enter(request: APIRequestContext, user: string, quantity: string): Promise<string> {
+  const response = await request.post("/api/v1/orders", {
+    headers: { "X-User-Id": user },
+    data: { ...GAS_ORDER, quantity },
+  });
+  return ((await response.json()) as { order_id: string }).order_id;
+}
+
+const list = (page: Page) => page.getByRole("region", { name: "Orders" });
+const panel = (page: Page) => page.getByRole("region", { name: "Selected order" });
+const line = (page: Page, id: string) =>
+  list(page).getByRole("row").filter({ has: page.getByRole("button", { name: `Open ${id},` }) });
+const view = (page: Page, name: string) => list(page).getByRole("button", { name: new RegExp(`^${name}`) }).click();
+
+test("a trader takes an order from accepting it to filled, on the desk", async ({ page, request }) => {
+  const id = await enter(request, "sales1", "11000");
+  await openAs(page, "demo", "/");
+  await expect(page.getByRole("heading", { name: "Trading desk" })).toBeVisible();
+  await view(page, "Needs you");
+  await expect(line(page, id)).toContainText("To accept");
+
+  // Nothing is picked until the trader picks it
+  await expect(panel(page)).toContainText("Pick an order");
+  await line(page, id).click();
+  await expect(panel(page)).toContainText("Buy 11,000 MMBtu");
+  await panel(page).getByRole("button", { name: "Accept Order" }).click();
+
+  // It leaves this view, but stays beside it
+  await expect(line(page, id)).toHaveCount(0);
+  await panel(page).getByLabel("Filled quantity").fill("5500");
+  await panel(page).getByRole("button", { name: "Record Fill" }).click();
+  await view(page, "Under way");
+  await expect(line(page, id)).toContainText("Part filled");
+  await expect(line(page, id)).toContainText("50%");
+  await expect(line(page, id)).toContainText("Booked");
+
+  await panel(page).getByRole("button", { name: "Record Fill" }).click();
+  await view(page, "Finished");
+  await expect(line(page, id)).toContainText("Filled");
+  await expect(panel(page).getByRole("listitem")).toHaveCount(2);
+});
+
+test("Sales confirms a draft on the desk, and then sees it with the trader", async ({ page, request }) => {
+  const id = await propose(request, { quantity: "10303" });
+  await openAs(page, "sales1", "/");
+  await expect(page.getByRole("heading", { name: "Sales desk" })).toBeVisible();
+  await line(page, id).click();
+  await expect(panel(page)).toContainText("can you get me 10,000 mmbtu of hub");
+  await panel(page).getByRole("button", { name: "Confirm and Submit Order" }).click();
+  await expect(panel(page).getByRole("status")).toContainText(/Order ORD-\w+ submitted/);
+
+  const { order_id } = await getJson<{ order_id: string }>(request, `/api/v1/proposals/${id}`);
+  await expect(line(page, id)).toHaveCount(0);
+  await expect(line(page, order_id)).toContainText("With trader");
+  await line(page, order_id).click();
+  await expect(panel(page)).toContainText("Waiting for a trader to accept it");
+  await expect(panel(page).getByRole("button", { name: "Accept Order" })).toHaveCount(0);
+});
+
+test("Sales starts with their own orders, and can see everyone's", async ({ page, request }) => {
+  const own = await enter(request, "sales1", "11100");
+  const other = await enter(request, "admin", "11200");
+  await openAs(page, "sales1", "/");
+  await expect(line(page, own)).toBeVisible();
+  await expect(line(page, other)).toHaveCount(0);
+  await page.getByLabel("Only drafts and orders I entered").uncheck();
+  await expect(line(page, other)).toBeVisible();
+});
+
+test("an order refused for credit is a problem, with the reason", async ({ page, request }) => {
+  const response = await request.post("/api/v1/orders", {
+    headers: { "X-User-Id": "demo" },
+    data: { ...GAS_ORDER, quantity: "300000000" },
+  });
+  expect(response.ok()).toBe(false);
+  await openAs(page, "demo", "/");
+  await view(page, "Problems");
+  const refused = list(page).getByRole("row").filter({ hasText: "300,000,000 MMBtu" }).first();
+  await expect(refused).toContainText("Rejected");
+  await refused.click();
+  await expect(panel(page).getByRole("alert")).toContainText(/credit/i);
+});
+
+test("someone who can only read is offered nothing to do", async ({ page, request }) => {
+  const id = await enter(request, "admin", "11300");
+  await openAs(page, "viewer1", "/");
+  await line(page, id).click();
+  await expect(panel(page)).toContainText("Buy 11,300 MMBtu");
+  await expect(panel(page).getByRole("button")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "New order" })).toHaveCount(0);
+});

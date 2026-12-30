@@ -1,17 +1,10 @@
-import { useState } from "react";
 import { X } from "lucide-react";
-import { describeError } from "@/api/client";
-import { useCancelOrder, useCurrentUser, useDecideOrder, useOrderTrades } from "@/api/hooks";
+import { useOrderTrades } from "@/api/hooks";
 import type { Order } from "@/api/types";
-import { useAuth } from "@/auth/AuthContext";
 import CreditHold from "@/components/credit/CreditHold";
 import Field from "@/components/shared/Field";
-import Notice from "@/components/shared/Notice";
-import { dangerButton, primaryButton, secondaryButton } from "@/components/shared/styles";
 import TradeTable from "@/components/trades/TradeTable";
-import AmendForm from "./AmendForm";
-import FillForm from "./FillForm";
-import { OPEN_STATUSES } from "./OrderFields";
+import OrderActions from "./OrderActions";
 
 interface OrderDetailPanelProps {
   order: Order;
@@ -19,29 +12,7 @@ interface OrderDetailPanelProps {
 }
 
 export default function OrderDetailPanel({ order, onClose }: OrderDetailPanelProps) {
-  const [amending, setAmending] = useState(false);
-  const decideOrder = useDecideOrder();
-  const cancelOrder = useCancelOrder();
   const trades = useOrderTrades(order.order_id);
-  const { userId } = useAuth();
-  const { data: currentUser } = useCurrentUser(userId);
-  const mustNotFill = currentUser?.self_fill_allowed === false && order.entered_by.includes(userId);
-
-  const isPending = order.status === "Pending";
-  const isOpen = OPEN_STATUSES.has(order.status);
-  const isFillable = isOpen && !isPending;
-  const busy = decideOrder.isPending || cancelOrder.isPending;
-  const failure = decideOrder.error ?? cancelOrder.error;
-
-  function decide(status: "Working" | "Rejected") {
-    cancelOrder.reset();
-    decideOrder.mutate({ orderId: order.order_id, status });
-  }
-
-  function cancel() {
-    decideOrder.reset();
-    cancelOrder.mutate(order.order_id);
-  }
 
   return (
     <section
@@ -88,42 +59,7 @@ export default function OrderDetailPanel({ order, onClose }: OrderDetailPanelPro
 
       <CreditHold order={order} className="border-t border-slate-200 p-4" />
 
-      {isOpen && (
-        <div className="border-t border-slate-200 p-4 space-y-4">
-          {isFillable &&
-            (mustNotFill ? (
-              <p className="text-sm text-slate-600">
-                You entered or amended this order, so someone else must record its fills.
-              </p>
-            ) : (
-              <FillForm order={order} />
-            ))}
-          {amending && <AmendForm order={order} onDone={() => setAmending(false)} />}
-
-          <div className="flex flex-wrap gap-2">
-            {isPending && (
-              <>
-                <button onClick={() => decide("Working")} disabled={busy} className={primaryButton}>
-                  Accept Order
-                </button>
-                <button onClick={() => decide("Rejected")} disabled={busy} className={dangerButton}>
-                  Reject Order
-                </button>
-              </>
-            )}
-            {!amending && (
-              <button onClick={() => setAmending(true)} className={secondaryButton}>
-                Amend
-              </button>
-            )}
-            <button onClick={cancel} disabled={busy} className={dangerButton}>
-              Cancel Order
-            </button>
-          </div>
-
-          {failure && <Notice tone="error">Order not changed: {describeError(failure)}</Notice>}
-        </div>
-      )}
+      <OrderActions order={order} className="border-t border-slate-200 p-4" />
 
       {trades.data && trades.data.length > 0 && (
         <div className="border-t border-slate-200 p-4">
