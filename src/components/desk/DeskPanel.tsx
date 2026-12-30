@@ -6,19 +6,22 @@ import { isOnCreditHold } from "@/components/credit/creditChoices";
 import CreditLeft from "@/components/credit/CreditLeft";
 import CreditHold from "@/components/credit/CreditHold";
 import OrderActions from "@/components/orders/OrderActions";
+import { hasMonthPrices, optionText, orderPrice, orderQuantity, quantityText } from "@/components/orders/describeTerms";
+import MonthTable from "@/components/orders/MonthTable";
 import { OPEN_STATUSES } from "@/components/orders/OrderFields";
 import PriceRequestDetail from "@/components/prices/PriceRequestDetail";
 import DraftSource from "@/components/proposals/DraftSource";
 import ProposalActions from "@/components/proposals/ProposalActions";
 import Notice from "@/components/shared/Notice";
-import { formatQuantity } from "@/lib/utils";
 import type { DeskRow } from "./deskRows";
 import DeskStatus from "./DeskStatus";
 import OrderFills from "./OrderFills";
 import Side from "./Side";
 
-function orderPrice(terms: OrderRequest): [string, string] {
-  return [terms.order_type === "Market" ? "Order type" : "Limit", terms.price || terms.order_type];
+function priceLine(terms: OrderRequest): [string, string] {
+  if (terms.order_type === "Market") return ["Order type", terms.order_type];
+  if (hasMonthPrices(terms)) return ["Average limit", orderPrice(terms, terms.price)];
+  return [terms.option_type ? "Premium limit" : "Limit", terms.price];
 }
 
 function Terms({ terms, price, extra }: { terms: PricedTerms; price: [string, string]; extra: [string, string][] }) {
@@ -33,11 +36,12 @@ function Terms({ terms, price, extra }: { terms: PricedTerms; price: [string, st
       <div>
         <p className="text-sm">{terms.counterparty}</p>
         <p className="text-xl font-bold">
-          <Side side={terms.side} /> {formatQuantity(terms.quantity)} {terms.unit}
+          <Side side={terms.side} /> {quantityText(terms)}
         </p>
         <p className="font-medium">
           {terms.instrument}, {terms.delivery_period}
         </p>
+        {terms.option_type && <p className="text-lg font-bold">{optionText(terms)}</p>}
       </div>
       <dl className="space-y-1.5 border-y border-slate-200 py-3 text-sm">
         {lines.map(([name, value]) => (
@@ -47,6 +51,7 @@ function Terms({ terms, price, extra }: { terms: PricedTerms; price: [string, st
           </div>
         ))}
       </dl>
+      {terms.months.length > 0 && <MonthTable months={terms.months} unit={terms.unit} />}
     </>
   );
 }
@@ -82,13 +87,13 @@ export default function DeskPanel({ row, order, proposal, priceRequest }: DeskPa
         <>
           <Terms
             terms={order}
-            price={orderPrice(order)}
+            price={priceLine(order)}
             extra={[
               ["Entered by", `${order.created_by}, ${new Date(order.created_at).toLocaleString()}`],
               ["Changed by", `${order.updated_by}, ${new Date(order.updated_at).toLocaleString()}`],
               ...(proposal ? [["Drafted by", proposal.proposed_by] satisfies [string, string]] : []),
               ...(priceRequest ? [["Price quoted by", priceRequest.quoted_by] satisfies [string, string]] : []),
-              ["Done so far", Number(order.filled_quantity) ? `${formatQuantity(order.filled_quantity)} at ${order.average_price}` : "Nothing yet"],
+              ["Done so far", Number(order.filled_quantity) ? `${orderQuantity(order, order.filled_quantity)} at ${orderPrice(order, order.average_price)}` : "Nothing yet"],
             ]}
           />
           {order.reason && <Notice tone="error">{order.reason}</Notice>}
@@ -103,14 +108,14 @@ export default function DeskPanel({ row, order, proposal, priceRequest }: DeskPa
             <CreditHold order={order} />
           )}
           <OrderActions order={order} />
-          <OrderFills orderId={order.order_id} />
+          <OrderFills order={order} />
           {proposal && <DraftSource proposal={proposal} />}
         </>
       )}
 
       {!order && proposal && (
         <>
-          <Terms terms={proposal.order} price={orderPrice(proposal.order)} extra={[["Drafted by", proposal.proposed_by]]} />
+          <Terms terms={proposal.order} price={priceLine(proposal.order)} extra={[["Drafted by", proposal.proposed_by]]} />
           {proposal.status === "Proposed" && <CreditLeft terms={proposal.order} />}
           <DraftSource proposal={proposal} />
           <ProposalActions proposal={proposal} />
@@ -121,7 +126,7 @@ export default function DeskPanel({ row, order, proposal, priceRequest }: DeskPa
         <>
           <Terms
             terms={priceRequest.terms}
-            price={["Price", priceRequest.price || "Not priced yet"]}
+            price={[priceRequest.terms.option_type ? "Premium" : "Price", priceRequest.price || "Not priced yet"]}
             extra={[["Asked by", `${priceRequest.asked_by}, ${new Date(priceRequest.asked_at).toLocaleString()}`]]}
           />
           <PriceRequestDetail request={priceRequest} />

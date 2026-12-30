@@ -1,11 +1,7 @@
 import { usePositions } from "@/api/hooks";
 import Notice from "@/components/shared/Notice";
-import { cn } from "@/lib/utils";
+import { cn, formatMonth } from "@/lib/utils";
 import { positionGrid } from "./positionGrid";
-
-/** "2027-01" -> "Jan 27" */
-const monthName = (month: string) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
 
 /** Above zero when long, below when short. "-0" is never shown: rounding is done first. */
 function Net({ value }: { value: number }) {
@@ -22,7 +18,7 @@ function Net({ value }: { value: number }) {
 export default function DeskPosition() {
   const { data, error, dataUpdatedAt } = usePositions();
   const uncounted = data?.uncounted ?? [];
-  const { months, lines } = positionGrid(data?.positions ?? [], new Date(dataUpdatedAt).toISOString().slice(0, 7));
+  const { months, lines } = positionGrid(data?.positions ?? [], data?.options ?? [], new Date(dataUpdatedAt).toISOString().slice(0, 7));
   const showLater = lines.some((line) => line.later !== 0);
   const heading = "px-2 py-2.5 text-right font-medium whitespace-nowrap";
   const cell = "px-2 py-2.5 text-right whitespace-nowrap tabular-nums";
@@ -60,7 +56,7 @@ export default function DeskPosition() {
                   </th>
                   {months.map((month) => (
                     <th key={month} scope="col" className={heading}>
-                      {monthName(month)}
+                      {formatMonth(month)}
                     </th>
                   ))}
                   {showLater && (
@@ -96,7 +92,9 @@ export default function DeskPosition() {
           </div>
         )}
       </div>
-      <p className="mt-2 text-xs text-slate-500">Plus is long, minus is short. Trades made on this platform only.</p>
+      <p className="mt-2 text-xs text-slate-500">Plus is long, minus is short. Trades made on this platform only.
+        {(data?.options.length ?? 0) > 0 && " Options are in lots of the option itself, not as an equivalent in futures."}
+      </p>
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { useFillOrder } from "@/api/hooks";
 import type { Order } from "@/api/types";
 import Notice from "@/components/shared/Notice";
 import { inputClass, primaryButton } from "@/components/shared/styles";
+import { hasMonthPrices, orderPrice } from "./describeTerms";
 import { remainingQuantity } from "./OrderFields";
 
 /** The API refuses a fill ID it has seen before: an earlier try did get through. */
@@ -59,6 +60,11 @@ export default function FillForm({ order }: { order: Order }) {
   return (
     <form onSubmit={handleSubmit} aria-label="Record a fill" className="space-y-3">
       <h4 className="text-sm font-semibold text-slate-900">Record a fill</h4>
+      {order.months.length > 0 && (
+        <p className="text-sm text-slate-600">
+          A fill takes the same share of every month{hasMonthPrices(order) && `, at each month's own price (${orderPrice(order, order.price)} on average)`}.
+        </p>
+      )}
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-xs font-medium text-slate-600">
           Filled quantity ({order.unit || "units"})
@@ -70,15 +76,18 @@ export default function FillForm({ order }: { order: Order }) {
             className={inputClass}
           />
         </label>
-        <label className="text-xs font-medium text-slate-600">
-          Fill price
-          <input
-            type="text" // not a decimal keypad: phones' have no minus sign
-            value={fill.price}
-            onChange={(e) => setPrice(e.target.value)}
-            className={inputClass}
-          />
-        </label>
+        {/* With a price for each month, the API takes no other: the form sends their average */}
+        {!hasMonthPrices(order) && (
+          <label className="text-xs font-medium text-slate-600">
+            {order.option_type ? "Fill premium" : "Fill price"}
+            <input
+              type="text" // not a decimal keypad: phones' have no minus sign
+              value={fill.price}
+              onChange={(e) => setPrice(e.target.value)}
+              className={inputClass}
+            />
+          </label>
+        )}
         <button
           type="submit"
           disabled={fillOrder.isPending || !fill.quantity.trim() || !fill.price.trim()}

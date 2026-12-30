@@ -4,6 +4,7 @@ import { useAskForPrice } from "@/api/hooks";
 import { useAuth } from "@/auth/AuthContext";
 import { isTrader } from "@/auth/isTrader";
 import type { OrderFormData } from "@/components/orders/OrderFields";
+import { quantityText } from "@/components/orders/describeTerms";
 import Notice from "@/components/shared/Notice";
 import { inputClass, secondaryButton } from "@/components/shared/styles";
 import { cn } from "@/lib/utils";
@@ -17,9 +18,13 @@ export default function AskForPrice({ terms, isComplete }: { terms: OrderFormDat
 
   function handleAsk() {
     // The order's own price and type are left out: the trader's answer decides both
-    const { instrument, side, quantity, unit, counterparty, delivery_period, portfolio, book } = terms;
+    const { instrument, side, quantity, unit, counterparty, delivery_period, portfolio, book, option_type, strike } = terms;
+    const months = terms.months.map((month) => ({ ...month, price: "" }));
     ask.mutate(
-      { instrument, side, quantity, unit, counterparty, delivery_period, portfolio, book, note: note.trim() },
+      {
+        instrument, side, quantity, unit, counterparty, delivery_period, portfolio, book, option_type, strike, months,
+        note: note.trim(),
+      },
       { onSuccess: () => setNote("") },
     );
   }
@@ -44,7 +49,7 @@ export default function AskForPrice({ terms, isComplete }: { terms: OrderFormDat
       </div>
       {ask.isSuccess && (
         <Notice tone="success">
-          Asked for a price on {ask.data.terms.quantity} {ask.data.terms.unit} of {ask.data.terms.instrument} (
+          Asked for a price on {quantityText(ask.data.terms)} of {ask.data.terms.instrument} (
           {ask.data.request_id}). It shows on the desk when a trader answers.
         </Notice>
       )}

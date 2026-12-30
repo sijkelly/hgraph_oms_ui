@@ -18,7 +18,16 @@ export const EMPTY_ORDER: OrderFormData = {
   order_type: "Limit",
   portfolio: "",
   book: "",
+  option_type: "",
+  strike: "",
+  months: [],
 };
+
+/** What the parser reads from a message, beside the months of a strip. */
+const PARSED_FIELDS = [
+  "instrument", "side", "quantity", "unit", "price", "counterparty", "delivery_period", "order_type", "portfolio", "book",
+  "option_type", "strike",
+] as const;
 
 /** Orders that are still open: the ones the API lets a user amend or cancel. */
 export const OPEN_STATUSES: ReadonlySet<OrderStatus> = new Set(["Pending", "Working", "Partially Filled"]);
@@ -48,10 +57,10 @@ export interface ParsedOrder {
 
 /** Fields the text did not mention are left blank, never carried over from an earlier order. */
 export function toParsedOrder(parsed: NLPParseResponse): ParsedOrder {
-  const data = { ...EMPTY_ORDER };
+  const data = { ...EMPTY_ORDER, months: parsed.months ?? [] };
   const confidences: Record<string, number> = {};
 
-  for (const field of Object.keys(EMPTY_ORDER) as (keyof OrderFormData)[]) {
+  for (const field of PARSED_FIELDS) {
     const entry = parsed[field];
     if (entry) {
       data[field] = entry.value;

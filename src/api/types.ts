@@ -76,18 +76,8 @@ export type OrderStatus =
   | "Rejected"
   | "Cancelled";
 
-export interface Order {
+export interface Order extends OrderRequest {
   order_id: string;
-  instrument: string;
-  side: string;
-  quantity: string;
-  unit: string;
-  price: string;
-  counterparty: string;
-  delivery_period: string;
-  order_type: string;
-  portfolio: string;
-  book: string;
   status: OrderStatus;
   filled_quantity: string;
   average_price: string;
@@ -168,10 +158,21 @@ export interface NLPParseResponse {
   order_type?: OrderField;
   portfolio?: OrderField;
   book?: OrderField;
+  option_type?: OrderField;
+  strike?: OrderField;
+  /** Filled in for a strip that varies by month, which then has no quantity of its own */
+  months?: StripMonth[];
   notes?: string | null;
   /** What a reviewer must fix or accept before the order would submit and book */
   warnings: string[];
   raw_text: string;
+}
+
+/** One month ("2027-01") of a strip. The price is empty if the order has one price for every month. */
+export interface StripMonth {
+  month: string;
+  quantity: string;
+  price: string;
 }
 
 /** The terms of a new order, as the API takes them. */
@@ -186,6 +187,12 @@ export interface OrderRequest {
   order_type: string;
   portfolio: string;
   book: string;
+  /** "Call" or "Put" for an option, whose price is its premium; empty for anything else */
+  option_type: string;
+  strike: string;
+  /** Every month of a strip whose volume, and perhaps price, varies. Its quantity is then the even equivalent,
+   * left out when it is entered, and its price the average. Empty for anything else */
+  months: StripMonth[];
 }
 
 /** A product the desk trades. An order for anything else is refused. */
@@ -199,6 +206,9 @@ export interface Product {
   price_unit: string;
   /** The units an order for it can be in, the one it is priced in first */
   units: string[];
+  kind: "swap" | "future" | "option" | "physical";
+  /** The exchange's code. Such a product trades in whole lots of one contract month; empty for anything else */
+  contract_code: string;
   /** How much one lot is, in lot_unit; 0 if it is not traded in lots */
   lot_size: number;
   lot_unit: string;
@@ -316,8 +326,15 @@ export interface Position {
 }
 
 /** The desk's position, from trades made on this platform only. */
+/** The same for the calls or puts at one strike. */
+export interface OptionPosition extends Position {
+  option_type: string;
+  strike: number;
+}
+
 export interface DeskPositions {
   positions: Position[];
+  options: OptionPosition[];
   /** Trades that are in no position, and why */
   uncounted: { trade_id: string; reason: string }[];
 }

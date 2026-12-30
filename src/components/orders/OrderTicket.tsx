@@ -6,6 +6,7 @@ import { useCreateOrder } from "@/api/hooks";
 import { EMPTY_ORDER, type OrderFormData, type ParsedOrder } from "./OrderFields";
 import AskForPrice from "@/components/prices/AskForPrice";
 import CreditLeft from "@/components/credit/CreditLeft";
+import { hasQuantity } from "./describeTerms";
 import StructuredOrderForm from "./StructuredOrderForm";
 import SubmittedNotice from "./SubmittedNotice";
 import ChatPasteEntry from "./ChatPasteEntry";
@@ -57,7 +58,7 @@ export default function OrderTicket() {
   const isComplete =
     formData.side &&
     formData.instrument &&
-    formData.quantity &&
+    hasQuantity(formData) &&
     formData.unit &&
     formData.counterparty;
   const canSubmit = isComplete && !createOrder.isPending;

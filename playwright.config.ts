@@ -32,6 +32,7 @@ function api(port: number, settings: Record<string, string> = {}) {
     reuseExistingServer: false,
     timeout: 120_000,
     env: {
+      PRODUCTS_FILE: path.join(dbDir, "products.json"), // written by seed.py
       ENTITLEMENTS_DB_PATH: path.join(dbDir, "entitlements.db"),
       API_ENFORCE_ENTITLEMENTS: "true",
       ORDER_ALLOW_SELF_FILL: "",

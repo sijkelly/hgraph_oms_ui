@@ -32,9 +32,10 @@ export default function AnswerPriceRequest({ request }: { request: PriceRequest 
 
   return (
     <div className="space-y-4">
+      {request.terms.months.length > 0 && <p className="text-slate-600">Your price is for every month.</p>}
       <form onSubmit={handleQuote} aria-label="Give a price" className="flex flex-wrap items-end gap-3">
         <label className="text-xs font-medium text-slate-600">
-          {isQuoted ? "New price" : "Your price"}
+          {isQuoted ? "New" : "Your"} {request.terms.option_type ? "premium" : "price"}
           <input
             type="text" // not a decimal keypad: phones' have no minus sign
             value={price}

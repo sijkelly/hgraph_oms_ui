@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Order, Trade } from "@/api/types";
+import { optionText, orderPrice, orderQuantity } from "@/components/orders/describeTerms";
 import { cn } from "@/lib/utils";
 import BookingStatus from "./BookingStatus";
 import CancelTradeForm from "./CancelTradeForm";
@@ -59,13 +60,17 @@ export default function TradeRow({ trade, order, canChange, columns, onChanged }
           {trade.executed_at ? new Date(trade.executed_at).toLocaleString() : "\u2014"}
         </td>
         <td className="px-3 py-2.5">{order?.side ?? "\u2014"}</td>
-        <td className="px-3 py-2.5 font-medium text-slate-900">{order?.instrument ?? "\u2014"}</td>
-        <td className={cn("px-3 py-2.5 text-right font-mono whitespace-nowrap", struck)}>
-          {trade.quantity} {order?.unit}
+        <td className="px-3 py-2.5 font-medium text-slate-900">{order?.instrument ?? "\u2014"}
+          {order?.option_type && <span className="block">{optionText(order)}</span>}
         </td>
-        <td className={cn("px-3 py-2.5 text-right font-mono", struck)}>{trade.price}</td>
+        <td className={cn("px-3 py-2.5 text-right font-mono whitespace-nowrap", struck)}>
+          {order?.months.length ? orderQuantity(order, trade.quantity) : trade.quantity} {order?.unit}
+        </td>
+        <td className={cn("px-3 py-2.5 text-right font-mono", struck)}>{order ? orderPrice(order, trade.price) : trade.price}</td>
         <td className="px-3 py-2.5">{order?.counterparty || "\u2014"}</td>
-        <td className="px-3 py-2.5">{order?.delivery_period || "\u2014"}</td>
+        <td className="px-3 py-2.5">{order?.delivery_period || "\u2014"}
+          {!!order?.months.length && <span className="block text-xs text-slate-500">Varies by month</span>}
+        </td>
         <td className="px-3 py-2.5"><BookingStatus trade={trade} /></td>
         <td className="px-3 py-2.5"><DeliveryStatus trade={trade} /></td>
         <td className="px-3 py-2.5 space-y-1">

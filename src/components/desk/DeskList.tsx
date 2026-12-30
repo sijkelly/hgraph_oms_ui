@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { cn, formatQuantity } from "@/lib/utils";
+import { optionText, orderPrice, orderQuantity } from "@/components/orders/describeTerms";
+import { cn } from "@/lib/utils";
 import { type DeskRow, VIEWS } from "./deskRows";
 import DeskStatus from "./DeskStatus";
 import Side from "./Side";
@@ -82,11 +83,17 @@ export default function DeskList({ rows, selectedId, onSelect }: DeskListProps) 
                   <Side side={row.terms.side} />
                 </td>
                 <td className="px-2 py-2 text-right whitespace-nowrap tabular-nums">
-                  {formatQuantity(row.terms.quantity)} {row.terms.unit}
+                  {orderQuantity(row.terms, row.terms.quantity)} {row.terms.unit}
                 </td>
-                <td className="px-2 py-2">{row.terms.instrument}</td>
-                <td className="px-2 py-2 whitespace-nowrap">{row.terms.delivery_period}</td>
-                <td className="px-2 py-2 text-right tabular-nums">{row.terms.price || row.terms.order_type}</td>
+                <td className="px-2 py-2">
+                  {row.terms.instrument}
+                  {row.terms.option_type && <span className="block font-semibold">{optionText(row.terms)}</span>}
+                </td>
+                <td className="px-2 py-2 whitespace-nowrap">
+                  {row.terms.delivery_period}
+                  {row.terms.months.length > 0 && <span className="block text-slate-500">Varies by month</span>}
+                </td>
+                <td className="px-2 py-2 text-right tabular-nums">{orderPrice(row.terms, row.terms.price) || row.terms.order_type}</td>
                 <td className="px-2 py-2">
                   <div className="flex items-center gap-2 tabular-nums">
                     <div aria-hidden="true" className="h-1.5 w-8 overflow-hidden rounded-full bg-slate-200">
