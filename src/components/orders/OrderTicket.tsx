@@ -6,7 +6,7 @@ import { useCreateOrder } from "@/api/hooks";
 import { EMPTY_ORDER, type OrderFormData, type ParsedOrder } from "./OrderFields";
 import AskForPrice from "@/components/prices/AskForPrice";
 import CreditLeft from "@/components/credit/CreditLeft";
-import { hasQuantity } from "./describeTerms";
+import { isComplete } from "./describeTerms";
 import StructuredOrderForm from "./StructuredOrderForm";
 import SubmittedNotice from "./SubmittedNotice";
 import ChatPasteEntry from "./ChatPasteEntry";
@@ -55,13 +55,8 @@ export default function OrderTicket() {
     setParsed(null);
   }
 
-  const isComplete =
-    formData.side &&
-    formData.instrument &&
-    hasQuantity(formData) &&
-    formData.unit &&
-    formData.counterparty;
-  const canSubmit = isComplete && !createOrder.isPending;
+  const complete = isComplete(formData);
+  const canSubmit = complete && !createOrder.isPending;
 
   return (
     <Card>
@@ -107,7 +102,7 @@ export default function OrderTicket() {
             <div className="max-w-md">
               <CreditLeft terms={formData} />
             </div>
-            <AskForPrice terms={formData} isComplete={!!isComplete} />
+            <AskForPrice terms={formData} isComplete={complete} />
           </div>
         )}
         {mode === "paste" && <ChatPasteEntry onParsed={handleParsed} />}
@@ -129,7 +124,7 @@ export default function OrderTicket() {
         >
           Clear
         </button>
-        {!isComplete && (
+        {!complete && (
           <span className="text-xs text-slate-500">
             Side, instrument, quantity, unit and counterparty are needed.
           </span>

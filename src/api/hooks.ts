@@ -373,12 +373,12 @@ export function useProposals() {
   });
 }
 
-/** Submit the proposed order as the signed-in user. */
+/** Submit the proposed order as the signed-in user, or the terms they give in its place. */
 export function useConfirmProposal() {
   const refresh = useRefreshOrders();
   return useMutation({
-    mutationFn: (proposalId: string) =>
-      post<Order>(`/api/v1/proposals/${encodeURIComponent(proposalId)}/confirm`),
+    mutationFn: ({ proposalId, order }: { proposalId: string; order?: OrderRequest }) =>
+      post<Order>(`/api/v1/proposals/${encodeURIComponent(proposalId)}/confirm`, { order }),
     onSettled: () => void refresh(),
   });
 }

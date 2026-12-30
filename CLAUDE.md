@@ -161,6 +161,7 @@ hgraph_oms_ui/
     │   │   ├── deskRows.ts            # Orders + drafts + price requests + trades -> list lines, and who must act (pure)
     │   │   ├── DeskList.tsx           # The list, with its views and counts
     │   │   ├── DeskPanel.tsx          # The order or draft picked, and what this user can do
+    │   │   ├── Terms.tsx              # The terms of an order, draft or price request
     │   │   ├── OrderFills.tsx         # An order's fills, with a link to them on the Trades page
     │   │   ├── DeskPosition.tsx       # Position in lots: underlyings down, months across, for traders
     │   │   ├── DeskLimits.tsx         # Futures and listed options against exchange limits, for the whole firm if it reports
@@ -190,8 +191,10 @@ hgraph_oms_ui/
     │   │   ├── AnswerPriceRequest.tsx # A trader's price and how long it stands, or a refusal
     │   │   └── TakeQuote.tsx          # Order at the price seen, ask again or withdraw
     │   ├── proposals/
-    │   │   ├── DraftSource.tsx        # The message a draft was read from
-    │   │   └── ProposalActions.tsx    # Confirm or dismiss
+    │   │   ├── DraftDetail.tsx        # A draft on the desk's panel, to read or to change
+    │   │   ├── DraftSource.tsx        # The message a draft was read from, and what was changed from it
+    │   │   ├── termChanges.ts, ChangedTerms.tsx # What differs between two sets of terms (pure), and a list of it
+    │   │   └── ProposalActions.tsx    # Confirm, change or dismiss
     │   ├── trades/
     │   │   ├── TradeTable.tsx         # Trades, and who may change them
     │   │   ├── TradeRow.tsx           # One trade: its status, buttons and open form

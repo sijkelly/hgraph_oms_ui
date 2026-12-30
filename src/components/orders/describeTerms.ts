@@ -21,6 +21,11 @@ export function hasQuantity(terms: PricedTerms): boolean {
   return terms.months.length > 0 ? terms.months.every((month) => month.quantity.trim()) : !!terms.quantity;
 }
 
+/** Whether an order has what the API cannot do without. */
+export function isComplete(terms: OrderRequest): boolean {
+  return !!(terms.side && terms.instrument && hasQuantity(terms) && terms.unit && terms.counterparty);
+}
+
 /** A quantity of this order. Where volumes vary by month it is worked out, so it is rounded to be read. */
 export function orderQuantity(terms: PricedTerms, quantity: string): string {
   const isWorkedOut = terms.months.length > 0 && quantity !== "" && Number.isFinite(Number(quantity));
@@ -47,4 +52,11 @@ export function quantityText(terms: PricedTerms): string {
   const isRate = terms.unit.includes("/") || /^(MW|lots?)$/i.test(terms.unit);
   if (terms.months.length === 0) return text;
   return `${text} ${isRate ? "on average" : "in total"}`;
+}
+
+/** What an order's price is called on a list of its terms, and the price. */
+export function priceLine(terms: OrderRequest, product: Product | undefined): [string, string] {
+  if (terms.order_type === "Market") return ["Order type", terms.order_type];
+  if (hasMonthPrices(terms)) return ["Average limit", orderPrice(terms, terms.price, product)];
+  return [terms.option_type ? "Premium limit" : "Limit", orderPrice(terms, terms.price, product)];
 }

@@ -1,62 +1,21 @@
 import { useCreditOptions, useProduct } from "@/api/hooks";
-import type { Order, OrderProposal, OrderRequest, PricedTerms, PriceRequest, Product } from "@/api/types";
+import type { Order, OrderProposal, PriceRequest } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { isTrader } from "@/auth/isTrader";
 import { isOnCreditHold } from "@/components/credit/creditChoices";
 import CreditLeft from "@/components/credit/CreditLeft";
 import CreditHold from "@/components/credit/CreditHold";
 import OrderActions from "@/components/orders/OrderActions";
-import { deliveryText, hasMonthPrices, optionText, orderPrice, orderQuantity, priceName, quantityText } from "@/components/orders/describeTerms";
-import MonthTable from "@/components/orders/MonthTable";
+import { orderPrice, orderQuantity, priceLine } from "@/components/orders/describeTerms";
 import { OPEN_STATUSES } from "@/components/orders/OrderFields";
 import PriceRequestDetail from "@/components/prices/PriceRequestDetail";
+import DraftDetail from "@/components/proposals/DraftDetail";
 import DraftSource from "@/components/proposals/DraftSource";
-import ProposalActions from "@/components/proposals/ProposalActions";
 import Notice from "@/components/shared/Notice";
 import type { DeskRow } from "./deskRows";
 import DeskStatus from "./DeskStatus";
 import OrderFills from "./OrderFills";
-import Side from "./Side";
-
-function priceLine(terms: OrderRequest, product: Product | undefined): [string, string] {
-  if (terms.order_type === "Market") return ["Order type", terms.order_type];
-  if (hasMonthPrices(terms)) return ["Average limit", orderPrice(terms, terms.price, product)];
-  return [terms.option_type ? "Premium limit" : "Limit", orderPrice(terms, terms.price, product)];
-}
-
-function Terms({ terms, price, extra }: { terms: PricedTerms; price: [string, string]; extra: [string, string][] }) {
-  const product = useProduct(terms.instrument);
-  const lines: [string, string][] = [
-    price,
-    ["Portfolio", terms.portfolio],
-    ["Book", terms.book],
-    ...extra,
-  ];
-  return (
-    <>
-      <div>
-        <p className="text-sm">{terms.counterparty}</p>
-        <p className="text-xl font-bold">
-          <Side side={terms.side} /> {quantityText(terms)}
-        </p>
-        <p className="font-medium">
-          {terms.instrument}, {terms.delivery_period}
-        </p>
-        {product?.delivery_point && <p className="text-sm">{deliveryText(product)}</p>}
-        {terms.option_type && <p className="text-lg font-bold">{optionText(terms)}</p>}
-      </div>
-      <dl className="space-y-1.5 border-y border-slate-200 py-3 text-sm">
-        {lines.map(([name, value]) => (
-          <div key={name} className="flex justify-between gap-4">
-            <dt className="text-slate-500">{name}</dt>
-            <dd className="text-right">{value || "—"}</dd>
-          </div>
-        ))}
-      </dl>
-      {terms.months.length > 0 && <MonthTable months={terms.months} unit={terms.unit} priceHeading={priceName(terms, product)} />}
-    </>
-  );
-}
+import Terms from "./Terms";
 
 interface DeskPanelProps {
   /** Undefined once a draft or quote has become an order, which then takes its place in the list */
@@ -116,14 +75,7 @@ export default function DeskPanel({ row, order, proposal, priceRequest }: DeskPa
         </>
       )}
 
-      {!order && proposal && (
-        <>
-          <Terms terms={proposal.order} price={priceLine(proposal.order, product)} extra={[["Drafted by", proposal.proposed_by]]} />
-          {proposal.status === "Proposed" && <CreditLeft terms={proposal.order} />}
-          <DraftSource proposal={proposal} />
-          <ProposalActions proposal={proposal} />
-        </>
-      )}
+      {!order && proposal && <DraftDetail proposal={proposal} />}
 
       {!order && priceRequest && (
         <>
