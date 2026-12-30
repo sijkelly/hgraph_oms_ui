@@ -1,4 +1,4 @@
-import { useCreditOptions, useOrderTrades } from "@/api/hooks";
+import { useCreditOptions } from "@/api/hooks";
 import type { Order, OrderProposal, OrderRequest } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { isTrader } from "@/auth/isTrader";
@@ -7,12 +7,13 @@ import CreditLeft from "@/components/credit/CreditLeft";
 import CreditHold from "@/components/credit/CreditHold";
 import OrderActions from "@/components/orders/OrderActions";
 import { OPEN_STATUSES } from "@/components/orders/OrderFields";
+import DraftSource from "@/components/proposals/DraftSource";
 import ProposalActions from "@/components/proposals/ProposalActions";
 import Notice from "@/components/shared/Notice";
-import BookingStatus from "@/components/trades/BookingStatus";
 import { formatQuantity } from "@/lib/utils";
 import type { DeskRow } from "./deskRows";
 import DeskStatus from "./DeskStatus";
+import OrderFills from "./OrderFills";
 import Side from "./Side";
 
 function Terms({ terms, extra }: { terms: OrderRequest; extra: [string, string][] }) {
@@ -45,29 +46,11 @@ function Terms({ terms, extra }: { terms: OrderRequest; extra: [string, string][
   );
 }
 
-function OrderFills({ orderId }: { orderId: string }) {
-  const { data: trades = [] } = useOrderTrades(orderId);
-  if (trades.length === 0) return null;
-  return (
-    <ul aria-label="Fills" className="space-y-2 border-t border-slate-200 pt-3 text-sm">
-      {trades.map((trade) => (
-        <li key={trade.trade_id} className="flex flex-wrap items-start justify-between gap-x-4">
-          <span>
-            {formatQuantity(trade.quantity)} at {trade.price}
-          </span>
-          <span>
-            <BookingStatus trade={trade} />
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 interface DeskPanelProps {
-  /** Undefined once a draft has been decided, since it then leaves the list */
+  /** Undefined once a draft has been confirmed, since its order then takes its place in the list */
   row: DeskRow | undefined;
   order: Order | undefined;
+  /** The draft picked, or the one that the order came from */
   proposal: OrderProposal | undefined;
 }
 
@@ -94,6 +77,8 @@ export default function DeskPanel({ row, order, proposal }: DeskPanelProps) {
             terms={order}
             extra={[
               ["Entered by", `${order.created_by}, ${new Date(order.created_at).toLocaleString()}`],
+              ["Changed by", `${order.updated_by}, ${new Date(order.updated_at).toLocaleString()}`],
+              ...(proposal ? [["Drafted by", proposal.proposed_by] satisfies [string, string]] : []),
               ["Done so far", Number(order.filled_quantity) ? `${formatQuantity(order.filled_quantity)} at ${order.average_price}` : "Nothing yet"],
             ]}
           />
@@ -110,22 +95,15 @@ export default function DeskPanel({ row, order, proposal }: DeskPanelProps) {
           )}
           <OrderActions order={order} />
           <OrderFills orderId={order.order_id} />
+          {proposal && <DraftSource proposal={proposal} />}
         </>
       )}
 
-      {proposal && (
+      {!order && proposal && (
         <>
           <Terms terms={proposal.order} extra={[["Drafted by", proposal.proposed_by]]} />
           {proposal.status === "Proposed" && <CreditLeft terms={proposal.order} />}
-          <div className="space-y-2 text-sm">
-            <h3 className="text-xs text-slate-500">Original message</h3>
-            {proposal.source_text ? (
-              <blockquote className="rounded-md bg-slate-50 p-3 whitespace-pre-wrap">{proposal.source_text}</blockquote>
-            ) : (
-              <p className="text-amber-800">None was supplied, so there is nothing to check these terms against.</p>
-            )}
-            {proposal.rationale && <p className="whitespace-pre-wrap text-slate-600">{proposal.rationale}</p>}
-          </div>
+          <DraftSource proposal={proposal} />
           <ProposalActions proposal={proposal} />
         </>
       )}

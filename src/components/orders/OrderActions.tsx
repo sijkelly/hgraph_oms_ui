@@ -5,18 +5,12 @@ import type { Order } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import Notice from "@/components/shared/Notice";
 import { dangerButton, primaryButton, secondaryButton } from "@/components/shared/styles";
-import { cn } from "@/lib/utils";
 import AmendForm from "./AmendForm";
 import FillForm from "./FillForm";
 import { OPEN_STATUSES } from "./OrderFields";
 
-interface OrderActionsProps {
-  order: Order;
-  className?: string;
-}
-
 /** What can be done to an open order: accept, reject, fill, amend or cancel it. */
-export default function OrderActions({ order, className }: OrderActionsProps) {
+export default function OrderActions({ order }: { order: Order }) {
   const [amending, setAmending] = useState(false);
   const decideOrder = useDecideOrder();
   const cancelOrder = useCancelOrder();
@@ -48,7 +42,7 @@ export default function OrderActions({ order, className }: OrderActionsProps) {
   if (!OPEN_STATUSES.has(order.status)) return null;
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <div className="space-y-4">
       {isFillable && canTrade &&
         (mustNotFill ? (
           <p className="text-sm text-slate-600">

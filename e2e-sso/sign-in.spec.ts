@@ -18,17 +18,16 @@ const renewal = (page: Page) =>
   page.waitForResponse((r) => r.url().endsWith("/token") && !!r.request().postData()?.includes("refresh_token"));
 
 test("an order goes from sales to a trader, each signed in as themselves", async ({ page }) => {
-  await page.goto("/orders");
+  await page.goto("/");
   await signIn(page, "sales1");
   await expect(page.getByText("Sam Sales")).toBeVisible();
-  await page.goto("/orders");
+  await page.getByRole("button", { name: "New order" }).click();
   const id = await enterOrder(page, GAS_ORDER);
 
   // At a shared computer, the next person must not carry on as the last one
   await signOut(page);
   await signIn(page, "demo");
   await expect(page.getByText("Terry Trader")).toBeVisible();
-  await page.goto("/orders");
   await row(page, id).click();
   await detail(page).getByRole("button", { name: "Accept Order" }).click();
   await expectStatus(page, id, "Working");
@@ -43,7 +42,7 @@ test("an order goes from sales to a trader, each signed in as themselves", async
 test("someone filling in an order is not interrupted when their token expires", async ({ page }) => {
   await page.goto("/");
   await signIn(page, "sales1");
-  await page.getByRole("link", { name: "Orders" }).click();
+  await page.getByRole("button", { name: "New order" }).click();
   await fillTicket(page, GAS_ORDER);
   await renewal(page);
   await renewal(page); // the renewed token is renewed in turn

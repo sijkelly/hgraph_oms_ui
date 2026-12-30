@@ -6,6 +6,8 @@ import {
   GAS_ORDER,
   NO_LIMIT_COUNTERPARTY,
   openAs,
+  openDesk,
+  ORDER_FORM,
   row,
   switchTo,
   type OrderTerms,
@@ -27,7 +29,7 @@ function heldOrder(page: Page, id: string) {
 
 /** Enter an order that credit does not cover, as Sales, and return its ID. */
 async function enterHeldOrder(page: Page, terms: OrderTerms): Promise<string> {
-  await openAs(page, "sales1", "/orders");
+  await openAs(page, "sales1", ORDER_FORM);
   await fillTicket(page, terms);
   await page.getByRole("button", { name: "Submit Order" }).click();
   const message = page.getByRole("status").filter({ hasText: "is on credit hold" });
@@ -40,15 +42,9 @@ async function openApprovals(page: Page, user: string) {
   await page.getByRole("link", { name: "Credit Approvals" }).click();
 }
 
-async function openOrders(page: Page) {
-  await page.getByRole("link", { name: "Orders" }).click();
-  // The page being left has rows with order IDs too
-  await expect(page.getByRole("heading", { name: "Order Entry" })).toBeVisible();
-}
-
 test("an order with no credit limit goes ahead once three people approve it", async ({ page }) => {
   const id = await enterHeldOrder(page, { ...GAS_ORDER, counterparty: NO_LIMIT_COUNTERPARTY });
-  await expect(row(page, id)).toContainText("On credit hold");
+  await expect(row(page, id)).toContainText("Credit hold");
 
   // The person who entered it can see where it stands, but not approve it
   await page.getByRole("link", { name: "Credit Approvals" }).click();
@@ -65,15 +61,11 @@ test("an order with no credit limit goes ahead once three people approve it", as
 
   // It cannot be accepted yet: the trader's desk says so without the credit detail, and the API says what is missing
   await switchTo(page, "demo");
-  await page.getByRole("link", { name: "Desk" }).click();
-  const onDesk = page.getByRole("row").filter({ has: page.getByRole("button", { name: `Open ${id},` }) });
-  await expect(onDesk).toContainText("Not ready");
-  await onDesk.click();
-  const panel = page.getByRole("region", { name: "Selected order" });
-  await expect(panel).toContainText("Not ready to trade yet");
-  await expect(panel).not.toContainText(/credit/i);
-  await openOrders(page);
+  await openDesk(page);
+  await expectStatus(page, id, "Not ready");
   await row(page, id).click();
+  await expect(detail(page)).toContainText("Not ready to trade yet");
+  await expect(detail(page)).not.toContainText(/credit/i);
   await detail(page).getByRole("button", { name: "Accept Order" }).click();
   await expect(detail(page).getByRole("alert")).toContainText("credit, senior_management");
 
@@ -89,16 +81,16 @@ test("an order with no credit limit goes ahead once three people approve it", as
   await expect(heldOrder(page, id)).toContainText("a trader can now accept the order");
 
   await switchTo(page, "demo");
-  await page.getByRole("link", { name: "Desk" }).click();
-  await expect(onDesk).toContainText("To accept");
-  await openOrders(page);
+  await openDesk(page);
+  await expectStatus(page, id, "To accept");
   await row(page, id).click();
   await detail(page).getByRole("button", { name: "Accept Order" }).click();
   await expectStatus(page, id, "Working");
-  await expect(detail(page)).toContainText("Accepted with no credit limit");
-  await expect(detail(page)).toContainText("approved by senior1");
 
   await switchTo(page, "sales1");
+  await row(page, id).click();
+  await expect(detail(page)).toContainText("Accepted with no credit limit");
+  await expect(detail(page)).toContainText("approved by senior1");
   await page.getByRole("link", { name: "Credit Approvals" }).click();
   const message = page.getByRole("row").filter({ hasText: id });
   await expect(message).toContainText("Order accepted on an override");
@@ -112,7 +104,8 @@ test("any one approver can decline an override, which rejects the order", async 
   await heldOrder(page, id).getByRole("button", { name: "Decline and Reject Order" }).click();
   await expect(heldOrder(page, id)).toHaveCount(0);
 
-  await openOrders(page);
+  await switchTo(page, "sales1");
+  await openDesk(page);
   await expectStatus(page, id, "Rejected");
   await row(page, id).click();
   await expect(detail(page)).toContainText("Credit override declined: Too risky");
@@ -141,9 +134,8 @@ test("the desk asks for a higher limit and credit approves it", async ({ page })
 
   // Accepting is what asks the credit system again, so the trader has to be offered it
   await switchTo(page, "demo");
-  await page.getByRole("link", { name: "Desk" }).click();
-  await expect(page.getByRole("row").filter({ hasText: "20,000,000 MMBtu" })).toContainText("To accept");
-  await openOrders(page);
+  await openDesk(page);
+  await expectStatus(page, id, "To accept");
   await row(page, id).click();
   await detail(page).getByRole("button", { name: "Accept Order" }).click();
   await expect(detail(page).getByRole("alert")).toContainText("has not raised the limit enough yet");
@@ -160,6 +152,7 @@ test("credit declines a higher limit, which rejects the order", async ({ page })
   await heldOrder(page, id).getByLabel("Reason for your limit decision").fill("Not this quarter");
   await heldOrder(page, id).getByRole("button", { name: "Decline and Reject Order" }).click();
   await expect(heldOrder(page, id)).toHaveCount(0);
-  await openOrders(page);
+  await switchTo(page, "sales1");
+  await openDesk(page);
   await expectStatus(page, id, "Rejected");
 });

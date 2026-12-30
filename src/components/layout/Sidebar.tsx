@@ -4,8 +4,6 @@ import {
   CreditCard,
   Users,
   Briefcase,
-  ClipboardCheck,
-  ClipboardList,
   Handshake,
   Settings,
   ShieldCheck,
@@ -14,6 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useCreditOptions, useOrders, useProposals } from "@/api/hooks";
 import { creditChoices, hasCreditOptions } from "@/components/credit/creditChoices";
+import { isToConfirm } from "@/components/desk/deskRows";
 import { useAuth } from "@/auth/AuthContext";
 import { isTrader } from "@/auth/isTrader";
 
@@ -21,8 +20,6 @@ const links = [
   { to: "/", label: "Desk", icon: LayoutDashboard },
   { to: "/credit", label: "Credit", icon: CreditCard },
   { to: "/credit-approvals", label: "Credit Approvals", icon: ShieldCheck },
-  { to: "/orders", label: "Orders", icon: ClipboardList },
-  { to: "/proposals", label: "Proposals", icon: ClipboardCheck },
   { to: "/trades", label: "Trades", icon: Handshake },
   { to: "/parties", label: "Counterparties", icon: Users },
   { to: "/portfolios", label: "Portfolios", icon: Briefcase },
@@ -39,7 +36,7 @@ export default function Sidebar() {
 
   // What is waiting for a decision, per link
   const waiting: Record<string, number> = {
-    "/proposals": proposals.filter((p) => p.status === "Proposed").length,
+    "/": proposals.filter((p) => isToConfirm(p, userId, entitlements)).length,
     "/credit-approvals": orders.filter(
       (o) => creditChoices(o, creditOptions, userId, entitlements).isWaitingForUser,
     ).length,
