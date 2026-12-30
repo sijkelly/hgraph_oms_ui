@@ -23,6 +23,8 @@ export interface DeskRow {
   isFinished: boolean;
   /** Whether this user entered it or asked for its price, or it is a draft that anyone on the desk can take */
   isMine: boolean;
+  /** Names what this user should be alerted to, and changes when there is something new; empty if nothing */
+  alertKey: string;
 }
 
 export interface DeskData {
@@ -100,6 +102,7 @@ function proposalRow(proposal: OrderProposal, data: DeskData): DeskRow {
     isProblem: false,
     isFinished: !isOpen,
     isMine: true,
+    alertKey: needsUser ? proposal.proposal_id : "",
   };
 }
 
@@ -148,6 +151,8 @@ function priceRequestRow(request: PriceRequest, data: DeskData): DeskRow {
     isProblem: isRefusal,
     isFinished: !isAsked && !isQuoted,
     isMine,
+    // Each quote is news, also at the same price; that one has expired is not
+    alertKey: (needsUser && !request.expired) || isRefusal ? `${request.request_id} ${request.status} ${request.valid_until}` : "",
   };
 }
 
@@ -159,6 +164,10 @@ function orderRow(order: Order, trades: Trade[], unconfirmed: Trade[], data: Des
     order.status === "Pending" && !isHeld && (entitlements?.allowed_actions.includes("execute_trade") ?? false);
   const needsUser = canAccept || creditChoices(order, creditOptions, userId, entitlements).isWaitingForUser;
   const underway = UNDERWAY_LABELS[order.status];
+  const isMine = order.entered_by.includes(userId);
+  // Whoever entered the order knows of it, and was told if it was refused at once
+  const isRefusal = order.status === "Rejected" && isMine && order.updated_by !== userId && isToday(order.updated_at);
+  const isNews = (needsUser && !(canAccept && isMine)) || isRefusal;
 
   let label = underway ?? order.status;
   if (isHeld) label = isTrader(entitlements) ? "Not ready" : "Credit hold";
@@ -182,7 +191,8 @@ function orderRow(order: Order, trades: Trade[], unconfirmed: Trade[], data: Des
     // A refusal is news on the day; a trade that is not booked stays a problem until someone fixes it
     isProblem: booking.failed || (order.status === "Rejected" && isToday(order.updated_at)),
     isFinished: order.status === "Filled" || order.status === "Cancelled",
-    isMine: order.entered_by.includes(userId),
+    isMine,
+    alertKey: isNews ? `${order.order_id} ${label}` : "",
   };
 }
 

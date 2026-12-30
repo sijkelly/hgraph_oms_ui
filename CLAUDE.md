@@ -144,6 +144,10 @@ hgraph_oms_ui/
     │   ├── layout/
     │   │   ├── AppShell.tsx           # Flex layout with Sidebar + Outlet + shortcuts
     │   │   └── Sidebar.tsx            # Nav links + user info + sign out
+    │   ├── alerts/                    # In the sidebar: what has just come up for this user on the desk
+    │   │   ├── Alerts.tsx             # The alerts, and whether they make a sound
+    │   │   ├── useAlerts.ts           # New since sign-in, by each desk row's alertKey
+    │   │   └── announce.ts            # The sound, and the computer's own pop-up without the customer's name
     │   ├── credit/
     │   │   ├── CreditSummary.tsx      # Utilization cards with progress bars
     │   │   ├── CreditLimitsTable.tsx  # Limits table

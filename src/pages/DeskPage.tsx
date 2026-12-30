@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import {
   useCreditOptions,
   useCreditUtilizations,
@@ -41,6 +41,14 @@ export default function DeskPage() {
   // Only a click changes this. The list is refreshed all the time, and the order under someone's
   // Accept button must never be swapped for another.
   const [selectedId, setSelectedId] = useState("");
+  // A click on an alert is one
+  const { state, key } = useLocation();
+  const [followed, setFollowed] = useState("");
+  const alerted = (state as { open?: string } | null)?.open;
+  if (alerted && followed !== key) {
+    setFollowed(key);
+    setSelectedId(alerted);
+  }
 
   const rows = deskRows({
     orders: orders.data ?? [],

@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { useCreditOptions, useOrders, usePriceRequests, useProposals } from "@/api/hooks";
 import { creditChoices, hasCreditOptions } from "@/components/credit/creditChoices";
 import { isPriceWaiting, isToConfirm } from "@/components/desk/deskRows";
+import Alerts from "@/components/alerts/Alerts";
 import { useAuth } from "@/auth/AuthContext";
 import { isTrader } from "@/auth/isTrader";
 
@@ -55,7 +56,7 @@ export default function Sidebar() {
         hgraph OMS
       </div>
 
-      <nav className="flex-1 py-3">
+      <nav className="flex-1 overflow-y-auto py-3">
         {shown.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -83,6 +84,8 @@ export default function Sidebar() {
           </NavLink>
         ))}
       </nav>
+
+      <Alerts key={userId} />
 
       {/* User info */}
       <div className="border-t border-white/10 px-5 py-3">
