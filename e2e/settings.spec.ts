@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openAs } from "./helpers";
+import { getJson, openAs } from "./helpers";
 
 const open = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name }).click();
@@ -46,7 +46,7 @@ test("a reference price says who set it, and stands out once it is old", async (
   await expect(line(page, "TTF Natural Gas")).toContainText("29.1 EUR per MWh");
   await expect(line(page, "TTF Natural Gas")).toContainText("Rae");
   await expect(line(page, "TTF Natural Gas")).not.toContainText("ago");
-  await expect(line(page, "WTI Crude Oil")).toContainText("market orders are refused");
+  await expect(line(page, "PJM Western Hub Power")).toContainText("market orders are refused");
 
   await page.clock.setFixedTime(Date.now() + 3.5 * 24 * 60 * 60 * 1000);
   await page.reload();
@@ -75,4 +75,86 @@ test("only an administrator sees who has which role", async ({ page }) => {
   await page.getByRole("button", { name: "Tom (Trader)" }).click();
   await expect(page.getByRole("heading", { name: "Is everything working?" })).toBeVisible();
   await expect(page.getByRole("button", { name: "People and roles" })).toHaveCount(0);
+});
+
+test("an administrator changes a reference price, and it is recorded", async ({ page }) => {
+  await openAs(page, "admin", "/settings");
+  await open(page, "Reference prices");
+  await page.getByRole("button", { name: "Change WTI Crude Oil" }).click();
+  const form = page.getByRole("form", { name: "Change WTI Crude Oil" });
+  await expect(form.getByRole("button", { name: "Save" })).toBeDisabled();
+  await form.getByLabel("New value").fill("68.5");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toContainText("WTI Crude Oil is now 68.5 USD per bbl");
+  await expect(line(page, "WTI Crude Oil")).toContainText("admin");
+
+  // A slip of the decimal point stands out before it is saved
+  await page.getByRole("button", { name: "Change WTI Crude Oil" }).click();
+  await form.getByLabel("New value").fill("685");
+  await expect(form).toContainText("900% higher than now");
+  await form.getByRole("button", { name: "Leave as it is" }).click();
+  await expect(line(page, "WTI Crude Oil")).toContainText("68.5 USD per bbl");
+
+  await open(page, "What has been changed");
+  const change = page.getByRole("row").filter({ hasText: "WTI Crude Oil (reference price)" });
+  await expect(change).toHaveCount(1);
+  await expect(change).toContainText("68.5");
+  await expect(change).toContainText("admin");
+});
+
+test("a change the API refuses shows why, and keeps what was typed", async ({ page }) => {
+  await page.route("**/api/v1/settings/prices", (route) =>
+    route.fulfill({ status: 503, json: { detail: "The database is away" } }),
+  );
+  await openAs(page, "admin", "/settings");
+  await open(page, "Reference prices");
+  await page.getByRole("button", { name: "Change PJM Western Hub Power" }).click();
+  const form = page.getByRole("form", { name: "Change PJM Western Hub Power" });
+  await form.getByLabel("New value").fill("47");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByRole("alert")).toContainText("Not changed: The database is away");
+  await expect(form.getByLabel("New value")).toHaveValue("47");
+});
+
+test("an administrator adds someone, changes their role and takes it away", async ({ page, request }) => {
+  await openAs(page, "admin", "/settings");
+  await open(page, "People and roles");
+  await page.getByRole("button", { name: "Add a person" }).click();
+  const add = page.getByRole("form", { name: "Add a person" });
+  await add.getByLabel("User ID").fill("sales1");
+  await add.getByLabel("New role").selectOption("Trader");
+  await expect(add).toContainText("sales1 already has the role Sales");
+  await expect(add.getByRole("button", { name: "Save" })).toBeDisabled();
+  await add.getByLabel("User ID").fill("new-person");
+  await expect(add).toContainText("Accept, reject and fill orders");
+  await add.getByRole("button", { name: "Save" }).click();
+  await expect(line(page, "new-person")).toContainText("Trader");
+
+  const change = page.getByRole("form", { name: "Change new-person" });
+  await page.getByRole("button", { name: "Change new-person" }).click();
+  await change.getByLabel("New role").selectOption("Sales");
+  await change.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toContainText("new-person now has the role Sales");
+  expect(await getJson(request, "/api/v1/entitlements/new-person")).toMatchObject({ role: "Sales" });
+
+  await page.getByRole("button", { name: "Change new-person" }).click();
+  await change.getByLabel("New role").selectOption("No access at all");
+  await change.getByRole("button", { name: "Save" }).click();
+  await expect(line(page, "new-person")).toHaveCount(0);
+});
+
+test("your own role and an AI agent's cannot be changed, and others are offered no buttons", async ({ page }) => {
+  await openAs(page, "admin", "/settings");
+  await open(page, "People and roles");
+  await expect(line(page, "admin")).toContainText("ask another administrator");
+  await expect(line(page, "ai-agent")).toContainText("Fixed");
+  await expect(line(page, "admin").getByRole("button")).toHaveCount(0);
+  await expect(line(page, "ai-agent").getByRole("button")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Tom (Trader)" }).click();
+  await open(page, "Reference prices");
+  await expect(line(page, "WTI Crude Oil")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Change/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "What has been changed" })).toHaveCount(0);
 });

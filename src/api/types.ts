@@ -313,3 +313,17 @@ export interface Person {
   role: string;
   allowed_actions: string[];
 }
+
+/** Which of the two a value is; also the API path that sets it */
+export type RateKind = "prices" | "fx-rates";
+
+export interface SettingChange {
+  setting: string;
+  name: string;
+  /** Empty if there was none */
+  old_value: string;
+  /** Empty if it was taken away */
+  new_value: string;
+  changed_by: string;
+  changed_at: string;
+}

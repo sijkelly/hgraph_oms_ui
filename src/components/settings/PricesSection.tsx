@@ -1,6 +1,10 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useSettings } from "@/api/hooks";
-import type { RateInUse } from "@/api/types";
+import type { RateInUse, RateKind } from "@/api/types";
+import { useAuth } from "@/auth/AuthContext";
+import Notice from "@/components/shared/Notice";
+import { secondaryButton } from "@/components/shared/styles";
+import ChangeRateForm from "./ChangeRateForm";
 import Loaded from "./Loaded";
 import SettingsTable from "./SettingsTable";
 
@@ -37,15 +41,52 @@ function line(rate: RateInUse, now: number): ReactNode[] {
 
 export default function PricesSection() {
   const settings = useSettings();
-  const lines = (rates: RateInUse[]) => rates.map((rate) => line(rate, settings.dataUpdatedAt));
+  const { entitlements } = useAuth();
+  const canChange = entitlements?.allowed_actions.includes("manage_settings") ?? false;
+  const [editing, setEditing] = useState<{ kind: RateKind; rate: RateInUse } | null>(null);
+  const [said, setSaid] = useState("");
+
+  function edit(kind: RateKind, rate: RateInUse) {
+    setSaid("");
+    setEditing({ kind, rate });
+  }
+
+  const lines = (kind: RateKind, rates: RateInUse[]) =>
+    rates.map((rate) => [
+      ...line(rate, settings.dataUpdatedAt),
+      ...(canChange
+        ? [
+            <button onClick={() => edit(kind, rate)} aria-label={`Change ${rate.name}`} className={secondaryButton}>
+              Change
+            </button>,
+          ]
+        : []),
+    ]);
+  const last = canChange ? [""] : [];
+
   return (
     <Loaded query={settings}>
       {({ reference_prices, fx_rates }) => (
         <>
-          <SettingsTable columns={["Product", "Reference price", "Set by", "When"]} rows={lines(reference_prices)} />
+          {said && <Notice tone="success">{said}</Notice>}
+          {editing && (
+            <ChangeRateForm
+              key={editing.rate.name}
+              kind={editing.kind}
+              rate={editing.rate}
+              onDone={(changed) => {
+                const all = [...changed.reference_prices, ...changed.fx_rates];
+                const now = all.find((rate) => rate.name === editing.rate.name);
+                setSaid(`${editing.rate.name} is now ${now?.value} ${now?.unit}`.trim() + ".");
+                setEditing(null);
+              }}
+              onClose={() => setEditing(null)}
+            />
+          )}
+          <SettingsTable columns={["Product", "Reference price", "Set by", "When", ...last]} rows={lines("prices", reference_prices)} />
           <h3 className="font-semibold">Exchange rates</h3>
           {fx_rates.length > 0 ? (
-            <SettingsTable columns={["Currencies", "Rate", "Set by", "When"]} rows={lines(fx_rates)} />
+            <SettingsTable columns={["Currencies", "Rate", "Set by", "When", ...last]} rows={lines("fx-rates", fx_rates)} />
           ) : (
             <p className="text-sm text-slate-600">
               None. An order in another currency than the customer&apos;s credit limit is refused.

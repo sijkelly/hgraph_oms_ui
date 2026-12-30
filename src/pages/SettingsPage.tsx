@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "@/auth/AuthContext";
+import ChangesSection from "@/components/settings/ChangesSection";
 import PeopleSection from "@/components/settings/PeopleSection";
 import PricesSection from "@/components/settings/PricesSection";
 import ProductsSection from "@/components/settings/ProductsSection";
@@ -34,11 +35,18 @@ const SECTIONS = [
     intro: "What the platform does by itself.",
     Content: RulesSection,
   },
+  {
+    name: "What has been changed",
+    intro: "Prices and roles changed on this screen, latest first.",
+    Content: ChangesSection,
+    action: "manage_settings",
+  },
 ];
 
-/** How this platform is set up, in plain words. To read only: the API cannot change any of it. */
+/** How this platform is set up, in plain words. An administrator can change prices and roles here. */
 export default function SettingsPage() {
   const { entitlements } = useAuth();
+  const canChange = entitlements?.allowed_actions.includes("manage_settings") ?? false;
   const sections = SECTIONS.filter(({ action }) => !action || entitlements?.allowed_actions.includes(action));
   const [name, setName] = useState(SECTIONS[0].name);
   const section = sections.find((s) => s.name === name) ?? sections[0];
@@ -47,7 +55,11 @@ export default function SettingsPage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
-        <p className="text-sm text-slate-500">To read only for now. Whoever runs the platform makes the changes.</p>
+        <p className="text-sm text-slate-500">
+          {canChange
+            ? "You can change prices and roles here. Whoever runs the platform changes the rest."
+            : "To read only. An administrator can change prices and roles."}
+        </p>
       </div>
       <div className="flex flex-wrap items-start gap-6">
         <nav aria-label="Settings" className="flex flex-[1_1_200px] flex-col gap-1">

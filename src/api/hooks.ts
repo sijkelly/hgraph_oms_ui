@@ -24,6 +24,8 @@ import type {
   PlatformSettings,
   PlatformStatus,
   Product,
+  RateKind,
+  SettingChange,
 } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -390,5 +392,50 @@ export function usePeople() {
   return useQuery({
     queryKey: ["people"],
     queryFn: () => get<Person[]>("/api/v1/settings/people"),
+  });
+}
+
+/** Every role there is, with its actions. */
+export function useRoles() {
+  return useQuery({
+    queryKey: ["roles"],
+    queryFn: async () => (await get<{ roles: Record<string, string[]> }>("/api/v1/entitlements/")).roles,
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** What was changed on the settings screen, latest first. Needs manage_settings, like the changes themselves. */
+export function useSettingChanges() {
+  return useQuery({
+    queryKey: ["setting-changes"],
+    queryFn: () => get<SettingChange[]>("/api/v1/settings/changes"),
+  });
+}
+
+/** Read these again after a change, and after a failed one too: with no answer it may have been made. */
+function useRefreshSettings() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all(
+      ["settings", "people", "setting-changes"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+    );
+}
+
+export function useSetRate() {
+  const refresh = useRefreshSettings();
+  return useMutation({
+    mutationFn: ({ kind, name, value }: { kind: RateKind; name: string; value: number }) =>
+      post<PlatformSettings>(`/api/v1/settings/${kind}`, { name, value }),
+    onSettled: () => void refresh(),
+  });
+}
+
+/** Give someone a role; an empty one takes theirs away. */
+export function useSetRole() {
+  const refresh = useRefreshSettings();
+  return useMutation({
+    mutationFn: ({ userId, role }: { userId: string; role: string }) =>
+      post<Person[]>("/api/v1/settings/people", { user_id: userId, role }),
+    onSettled: () => void refresh(),
   });
 }
