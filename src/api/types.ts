@@ -250,6 +250,27 @@ export interface Trade {
   delivery_updated_at: string;
 }
 
+/** What the desk has traded in one product for one delivery month. */
+export interface Position {
+  instrument: string;
+  /** The delivery month, as "2027-01" */
+  month: string;
+  /** What bought, sold and net are in */
+  unit: string;
+  bought: number;
+  sold: number;
+  /** Above zero when the desk is long, below when it is short */
+  net: number;
+  trades: number;
+}
+
+/** The desk's position, from trades made on this platform only. */
+export interface DeskPositions {
+  positions: Position[];
+  /** Trades that are in no position, and why */
+  uncounted: { trade_id: string; reason: string }[];
+}
+
 export interface UserEntitlements {
   user_id: string;
   role: string;

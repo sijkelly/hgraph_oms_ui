@@ -153,6 +153,7 @@ hgraph_oms_ui/
     │   │   ├── deskRows.ts            # Orders + drafts + trades -> list lines, and who must act (pure)
     │   │   ├── DeskList.tsx           # The list, with its views and counts
     │   │   ├── DeskPanel.tsx          # The order or draft picked, and what this user can do
+    │   │   ├── DeskPosition.tsx       # Long or short by product and delivery month, for traders
     │   │   ├── DeskStatus.tsx         # Status in colour: amber act, red problem, green done, grey under way
     │   │   └── Side.tsx               # Buy or Sell in its colour
     │   ├── orders/

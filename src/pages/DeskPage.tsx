@@ -4,6 +4,7 @@ import { useAuth } from "@/auth/AuthContext";
 import CreditSummary from "@/components/credit/CreditSummary";
 import DeskList from "@/components/desk/DeskList";
 import DeskPanel from "@/components/desk/DeskPanel";
+import DeskPosition from "@/components/desk/DeskPosition";
 import { deskRows } from "@/components/desk/deskRows";
 import OrderTicket from "@/components/orders/OrderTicket";
 import Notice from "@/components/shared/Notice";
@@ -74,6 +75,8 @@ export default function DeskPage() {
           />
         </div>
       </div>
+
+      {!entersOnly && <DeskPosition />}
 
       <section>
         <h2 className="mb-3 text-lg font-semibold text-slate-800">Credit room</h2>
