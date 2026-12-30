@@ -6,7 +6,6 @@ import Notice from "@/components/shared/Notice";
 import { secondaryButton } from "@/components/shared/styles";
 import ChangeRateForm from "./ChangeRateForm";
 import Loaded from "./Loaded";
-import MonthPrices from "./MonthPrices";
 import SettingsTable from "./SettingsTable";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -67,7 +66,7 @@ export default function PricesSection() {
 
   return (
     <Loaded query={settings}>
-      {({ reference_prices, month_prices, fx_rates }) => (
+      {({ reference_prices, fx_rates }) => (
         <>
           {said && <Notice tone="success">{said}</Notice>}
           {editing && (
@@ -85,7 +84,6 @@ export default function PricesSection() {
             />
           )}
           <SettingsTable columns={["Product", "Reference price", "Set by", "When", ...last]} rows={lines("prices", reference_prices)} />
-          <MonthPrices prices={month_prices} products={reference_prices.map((rate) => rate.name)} canChange={canChange} />
           <h3 className="font-semibold">Exchange rates</h3>
           {fx_rates.length > 0 ? (
             <SettingsTable columns={["Currencies", "Rate", "Set by", "When", ...last]} rows={lines("fx-rates", fx_rates)} />

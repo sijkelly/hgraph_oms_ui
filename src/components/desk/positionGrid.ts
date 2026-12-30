@@ -14,7 +14,7 @@ export interface PositionLine {
 const MONTHS_SHOWN = 12;
 
 /** The month this many after another: ("2026-12", 1) -> "2027-01" */
-export function monthAfter(month: string, count: number): string {
+function monthAfter(month: string, count: number): string {
   const [year, number] = month.split("-").map(Number);
   return new Date(Date.UTC(year, number - 1 + count, 1)).toISOString().slice(0, 7);
 }

@@ -375,29 +375,6 @@ export interface PositionLimits {
   contracts: { instrument: string; months: LimitUse[]; all_months: LimitUse }[];
 }
 
-/** What the desk's trades in one product for one delivery month have made. */
-export interface MonthProfit {
-  instrument: string;
-  /** The delivery month, as "2027-01" */
-  month: string;
-  currency: string;
-  /** The price the trades are compared with, or null if there is none */
-  price: number | null;
-  /** Whether that is the month's own price, not the product's reference price */
-  is_month_price: boolean;
-  /** Null if the price comes from the deployment's settings, which do not say how old it is */
-  price_set_at: string | null;
-  /** Below zero for a loss; null without a price */
-  profit: number | null;
-}
-
-/** What the desk has made or lost, on trades made on this platform only. */
-export interface DeskProfit {
-  months: MonthProfit[];
-  /** Products with trades that are not in it at all, and why */
-  not_valued: { instrument: string; reason: string }[];
-}
-
 export interface UserEntitlements {
   user_id: string;
   role: string;
@@ -450,20 +427,8 @@ export interface TradingRules {
   ai_reading: boolean;
 }
 
-/** A product's price for one delivery month. It values the desk's trades, and credit does not use it. */
-export interface MonthPrice {
-  name: string;
-  /** Such as "2027-01" */
-  month: string;
-  value: number;
-  unit: string;
-  set_by: string;
-  updated_at: string;
-}
-
 export interface PlatformSettings {
   reference_prices: RateInUse[];
-  month_prices: MonthPrice[];
   fx_rates: RateInUse[];
   rules: TradingRules;
 }
