@@ -10,6 +10,7 @@ import sys
 from hg_oap.credit.credit_limit import CreditLimit, CreditLimitType, CreditStatus, CreditUtilization
 from hg_oap.parties.party import LegalEntity, PartyClassification
 from hgraph_entitlements import get_db_connection, initialize_db, update_user_role
+from hgraph_oms.market_rates import PRICE, MarketRateStore
 from hgraph_static_admin.credit_store import init_credit_db, upsert_credit_limit, upsert_credit_utilization
 from hgraph_static_admin.party_store import init_party_db, upsert_legal_entity
 
@@ -60,6 +61,9 @@ upsert_credit_utilization(
         as_of_timestamp="2026-01-01T00:00:00+00:00",
     ),
 )
+
+# A reference price set by hand, beside the one in the settings (see playwright.config.ts)
+MarketRateStore(os.path.join(db_dir, "market_rates.db")).set(PRICE, "TTF Natural Gas", 29.1, set_by="Rae")
 
 connection = get_db_connection()
 initialize_db(connection)

@@ -182,6 +182,9 @@ hgraph_oms_ui/
     │   │   └── EntityDetail.tsx       # Entity profile with credit + relationships
     │   ├── portfolios/
     │   │   └── PortfolioDetail.tsx    # Portfolio info + book hierarchy
+    │   ├── settings/                  # One section each, to read only; SettingsTable and Loaded are shared
+    │   │   ├── StatusSection.tsx, PeopleSection.tsx, ProductsSection.tsx
+    │   │   └── PricesSection.tsx, RulesSection.tsx
     │   └── shared/
     │       ├── Card.tsx               # Reusable card component
     │       ├── Field.tsx              # Label and value
@@ -196,7 +199,8 @@ hgraph_oms_ui/
     │   ├── ProposalsPage.tsx
     │   ├── TradesPage.tsx
     │   ├── PartiesPage.tsx
-    │   └── PortfoliosPage.tsx
+    │   ├── PortfoliosPage.tsx
+    │   └── SettingsPage.tsx           # How the platform is set up, in plain words
     └── lib/                            # Utilities
         ├── utils.ts                   # cn(), formatCurrency(), formatPercent()
         └── shortcuts.ts               # Keyboard shortcut handler (F2, F5, Esc)

@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   Handshake,
+  Settings,
   ShieldCheck,
   LogOut,
 } from "lucide-react";
@@ -24,6 +25,7 @@ const links = [
   { to: "/trades", label: "Trades", icon: Handshake },
   { to: "/parties", label: "Counterparties", icon: Users },
   { to: "/portfolios", label: "Portfolios", icon: Briefcase },
+  { to: "/settings", label: "Settings", icon: Settings },
 ];
 
 export default function Sidebar() {

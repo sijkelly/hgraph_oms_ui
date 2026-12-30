@@ -266,3 +266,50 @@ export interface PermissionCheck {
   action: string;
   allowed: boolean;
 }
+
+// ---------------------------------------------------------------------------
+// Settings and status
+// ---------------------------------------------------------------------------
+
+export interface PlatformStatus {
+  status: "ok" | "failing";
+  checks: { name: string; ok: boolean; detail: string }[];
+  /** What someone should look at, in words */
+  needs_attention: string[];
+}
+
+/** A reference price or exchange rate in use. */
+export interface RateInUse {
+  name: string;
+  /** null for a product with no reference price: market orders for it are refused */
+  value: number | null;
+  /** What a price is in, such as "USD per MMBtu"; empty for an exchange rate */
+  unit: string;
+  /** Set while running, by set_by at updated_at; from the deployment's settings; or none */
+  source: "set" | "settings" | "none";
+  set_by: string;
+  updated_at: string;
+}
+
+export interface TradingRules {
+  /** Who must all approve an order with no credit limit; empty if it is refused */
+  override_approvals: string[];
+  limit_extensions: boolean;
+  /** Added to a market order's reference price, as a fraction */
+  market_order_buffer: number;
+  self_fill_allowed: boolean;
+  entitlements_enforced: boolean;
+  ai_reading: boolean;
+}
+
+export interface PlatformSettings {
+  reference_prices: RateInUse[];
+  fx_rates: RateInUse[];
+  rules: TradingRules;
+}
+
+export interface Person {
+  user_id: string;
+  role: string;
+  allowed_actions: string[];
+}

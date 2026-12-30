@@ -20,6 +20,9 @@ import type {
   UserEntitlements,
   CurrentUser,
   PermissionCheck,
+  Person,
+  PlatformSettings,
+  PlatformStatus,
   Product,
 } from "./types";
 
@@ -359,5 +362,33 @@ export function useParseNLP() {
   return useMutation({
     mutationFn: (params: { text: string; context?: string }) =>
       post<NLPParseResponse>("/api/v1/orders/parse-nlp", params),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Settings and status
+// ---------------------------------------------------------------------------
+
+export function usePlatformStatus() {
+  return useQuery({
+    queryKey: ["status"],
+    queryFn: () => get<PlatformStatus>("/api/v1/status"),
+    refetchInterval: 10_000,
+  });
+}
+
+export function useSettings() {
+  return useQuery({
+    queryKey: ["settings"],
+    queryFn: () => get<PlatformSettings>("/api/v1/settings"),
+    refetchInterval: 30_000,
+  });
+}
+
+/** Everyone who has a role. The API refuses anyone without manage_settings. */
+export function usePeople() {
+  return useQuery({
+    queryKey: ["people"],
+    queryFn: () => get<Person[]>("/api/v1/settings/people"),
   });
 }
