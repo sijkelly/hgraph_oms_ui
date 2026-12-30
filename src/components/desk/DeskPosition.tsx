@@ -1,18 +1,8 @@
 import { usePositions } from "@/api/hooks";
 import Notice from "@/components/shared/Notice";
-import { cn, formatMonth } from "@/lib/utils";
+import { formatMonth } from "@/lib/utils";
+import Net from "./Net";
 import { positionGrid } from "./positionGrid";
-
-/** Above zero when long, below when short. "-0" is never shown: rounding is done first. */
-function Net({ value }: { value: number }) {
-  const net = Math.round(value * 100) / 100;
-  return (
-    <span className={cn("text-slate-400", net > 0 && "font-semibold text-blue-600", net < 0 && "font-semibold text-[#ffb57a]")}>
-      {net > 0 && "+"}
-      {(net || 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}
-    </span>
-  );
-}
 
 /** What the desk is long or short in lots: a line for each underlying, and the months across. */
 export default function DeskPosition() {

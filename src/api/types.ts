@@ -332,18 +332,44 @@ export interface Position {
   trades: number;
 }
 
-/** The desk's position, from trades made on this platform only. */
 /** The same for the calls or puts at one strike. */
 export interface OptionPosition extends Position {
   option_type: string;
   strike: number;
 }
 
+/** The desk's position, from trades made on this platform only. */
 export interface DeskPositions {
   positions: Position[];
   options: OptionPosition[];
   /** Trades that are in no position, and why */
   uncounted: { trade_id: string; reason: string }[];
+}
+
+/** What counts towards an exchange's position limit, in lots. */
+export interface LimitUse {
+  /** The contract month, as "2027-01", or empty for all months together */
+  month: string;
+  /** Futures held, above zero when long. Options are only in most_long and most_short */
+  net: number;
+  /** The most the position could be long if every buy still open filled; below zero when short */
+  most_long: number;
+  most_short: number;
+  /** Null if there is none */
+  limit: number | null;
+  /** Whether the limit is the one for the month about to expire */
+  is_spot: boolean;
+}
+
+export interface PositionLimits {
+  /** Whether trades made elsewhere should be in it; if not, it is this platform's trades only */
+  whole_firm: boolean;
+  position_as_of: string | null;
+  limits_as_of: string | null;
+  /** What the firm has not sent yet, so that there are no contracts here and orders are refused */
+  missing: string;
+  /** The months with a position or an open order, and all of them together */
+  contracts: { instrument: string; months: LimitUse[]; all_months: LimitUse }[];
 }
 
 export interface UserEntitlements {

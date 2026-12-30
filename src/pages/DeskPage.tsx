@@ -12,6 +12,7 @@ import {
 import { useAuth } from "@/auth/AuthContext";
 import { isTrader } from "@/auth/isTrader";
 import CreditSummary from "@/components/credit/CreditSummary";
+import DeskLimits from "@/components/desk/DeskLimits";
 import DeskList from "@/components/desk/DeskList";
 import DeskPanel from "@/components/desk/DeskPanel";
 import DeskPosition from "@/components/desk/DeskPosition";
@@ -102,6 +103,7 @@ export default function DeskPage() {
       </div>
 
       {!entersOnly && <DeskPosition />}
+      {!entersOnly && <DeskLimits />}
 
       {!isTrader(entitlements) && (
         <section>
