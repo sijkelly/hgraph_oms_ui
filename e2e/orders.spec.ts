@@ -131,13 +131,14 @@ test("a trade that cannot be booked is shown as failed, with the reason", async 
   await expect(tradeRows(page, id)).toHaveCount(0);
 });
 
-test("a user without permission to trade sees why they cannot accept an order", async ({ page }) => {
+test("a user without permission to trade is not offered the buttons", async ({ page }) => {
   await openAs(page, "admin", "/orders");
   const id = await enterOrder(page, GAS_ORDER);
   await switchTo(page, "sales1");
   await row(page, id).click();
-  await detail(page).getByRole("button", { name: "Accept Order" }).click();
-  await expect(page.getByRole("alert")).toContainText("lacks permission");
+  await expect(detail(page)).toContainText("Waiting for a trader to accept it");
+  await expect(detail(page).getByRole("button", { name: "Accept Order" })).toHaveCount(0);
+  await expect(detail(page).getByRole("button", { name: "Cancel Order" })).toHaveCount(0);
 });
 
 test("the parser's warnings are shown, and nothing is kept from an earlier order", async ({ page }) => {

@@ -10,24 +10,18 @@ const DEV_ACCOUNTS = [
     displayName: "Sarah (Sales)",
     role: "Sales",
     description: "Places orders for clients",
-    color: "bg-emerald-50 border-emerald-200 hover:bg-emerald-100",
-    iconColor: "text-emerald-600",
   },
   {
     userId: "demo",
     displayName: "Tom (Trader)",
     role: "Trader",
     description: "Accepts and fills orders",
-    color: "bg-blue-50 border-blue-200 hover:bg-blue-100",
-    iconColor: "text-blue-600",
   },
   {
     userId: "admin",
     displayName: "Alex (Admin)",
     role: "Super User",
     description: "Full system access",
-    color: "bg-purple-50 border-purple-200 hover:bg-purple-100",
-    iconColor: "text-purple-600",
   },
 ] as const;
 
@@ -49,9 +43,9 @@ function DevLogin() {
           <button
             key={acct.userId}
             onClick={() => signIn({ userId: acct.userId, displayName: acct.displayName })}
-            className={`w-full flex items-start gap-3 rounded-lg border p-3 text-left transition-colors ${acct.color}`}
+            className="w-full flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:bg-slate-100"
           >
-            <User size={20} className={`mt-0.5 ${acct.iconColor}`} />
+            <User size={20} className="mt-0.5 text-blue-600" />
             <div>
               <div className="text-sm font-semibold text-slate-900">{acct.displayName}</div>
               <div className="text-xs text-slate-500">

@@ -16,7 +16,7 @@ import { creditChoices, hasCreditOptions } from "@/components/credit/creditChoic
 import { useAuth } from "@/auth/AuthContext";
 
 const links = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/", label: "Desk", icon: LayoutDashboard },
   { to: "/credit", label: "Credit", icon: CreditCard },
   { to: "/credit-approvals", label: "Credit Approvals", icon: ShieldCheck },
   { to: "/orders", label: "Orders", icon: ClipboardList },
@@ -67,7 +67,7 @@ export default function Sidebar() {
             {waiting[to] > 0 && (
               <span
                 aria-label={`${waiting[to]} waiting`}
-                className="ml-auto rounded-full bg-amber-400 px-2 text-xs font-semibold text-slate-900"
+                className="ml-auto rounded-full bg-amber-400 px-2 text-xs font-semibold text-white"
               >
                 {waiting[to]}
               </span>
@@ -86,7 +86,7 @@ export default function Sidebar() {
           )}
           <button
             onClick={signOut}
-            className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-300 mt-1"
+            className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-900 mt-1"
           >
             <LogOut size={12} />
             Sign out

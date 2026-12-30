@@ -1,0 +1,126 @@
+import type { CreditOptions, Order, OrderProposal, OrderRequest, Trade, UserEntitlements } from "@/api/types";
+import { creditChoices } from "@/components/credit/creditChoices";
+
+/** What a status colour tells the user: amber to act, red for a problem, green when finished, grey under way. */
+export type Tone = "act" | "problem" | "done" | "underway";
+
+/** One line of the desk's list: an order, or a proposal still waiting to be confirmed. */
+export interface DeskRow {
+  /** The order or proposal ID */
+  id: string;
+  label: string;
+  tone: Tone;
+  terms: OrderRequest;
+  /** Percentage of the quantity filled */
+  done: number;
+  booking: string;
+  needsUser: boolean;
+  isUnderway: boolean;
+  isProblem: boolean;
+  isFinished: boolean;
+  /** Whether this user entered it, or it is a draft that anyone on the desk can take */
+  isMine: boolean;
+}
+
+export interface DeskData {
+  orders: Order[];
+  proposals: OrderProposal[];
+  trades: Trade[];
+  creditOptions: CreditOptions | undefined;
+  userId: string;
+  entitlements: UserEntitlements | undefined;
+}
+
+export const VIEWS: { name: string; matches: (row: DeskRow) => boolean }[] = [
+  { name: "All", matches: () => true },
+  { name: "Needs you", matches: (r) => r.needsUser },
+  { name: "Under way", matches: (r) => r.isUnderway },
+  { name: "Problems", matches: (r) => r.isProblem },
+  { name: "Finished", matches: (r) => r.isFinished },
+];
+
+const UNDERWAY_LABELS: Partial<Record<Order["status"], string>> = {
+  Pending: "With trader",
+  Working: "Working",
+  "Partially Filled": "Part filled",
+};
+
+/** How an order's trades stand, worst first: the desk needs to know about the one that is stuck. */
+function bookingOf(trades: Trade[]): { text: string; failed: boolean } {
+  if (trades.some((t) => t.status === "Failed")) return { text: "Not booked", failed: true };
+  if (trades.some((t) => t.delivery_status === "Pending")) return { text: "Waiting to send", failed: false };
+  const live = trades.filter((t) => !t.cancelled);
+  if (live.length === 0) return { text: "Nothing yet", failed: false };
+  return { text: live.every((t) => t.delivery_status === "Sent") ? "Sent" : "Booked", failed: false };
+}
+
+function isToday(timestamp: string): boolean {
+  return new Date(timestamp).toDateString() === new Date().toDateString();
+}
+
+function proposalRow(proposal: OrderProposal, data: DeskData): DeskRow {
+  const canPlace = data.entitlements?.allowed_actions.includes("place_order") ?? false;
+  const needsUser = canPlace && proposal.proposed_by !== data.userId;
+  return {
+    id: proposal.proposal_id,
+    label: needsUser ? "To confirm" : "Draft",
+    tone: needsUser ? "act" : "underway",
+    terms: proposal.order,
+    done: 0,
+    booking: "Nothing yet",
+    needsUser,
+    isUnderway: !needsUser,
+    isProblem: false,
+    isFinished: false,
+    isMine: true,
+  };
+}
+
+function orderRow(order: Order, trades: Trade[], data: DeskData): DeskRow {
+  const { userId, entitlements, creditOptions } = data;
+  const booking = bookingOf(trades);
+  const isHeld = order.status === "Pending" && !!order.credit_hold;
+  const canAccept =
+    order.status === "Pending" && !isHeld && (entitlements?.allowed_actions.includes("execute_trade") ?? false);
+  const needsUser = canAccept || creditChoices(order, creditOptions, userId, entitlements).isWaitingForUser;
+  const underway = UNDERWAY_LABELS[order.status];
+
+  let label = underway ?? order.status;
+  if (isHeld) label = "Credit hold";
+  else if (canAccept) label = "To accept";
+
+  let tone: Tone = underway ? "underway" : "done";
+  if (needsUser) tone = "act";
+  else if (order.status === "Rejected") tone = "problem";
+  else if (order.status === "Cancelled") tone = "underway";
+
+  return {
+    id: order.order_id,
+    label,
+    tone,
+    terms: order,
+    done: Math.floor((100 * Number(order.filled_quantity || 0)) / Number(order.quantity)) || 0,
+    booking: booking.text,
+    needsUser,
+    isUnderway: !!underway && !needsUser,
+    // A refusal is news on the day; a trade that is not booked stays a problem until someone fixes it
+    isProblem: booking.failed || (order.status === "Rejected" && isToday(order.updated_at)),
+    isFinished: order.status === "Filled" || order.status === "Cancelled",
+    isMine: order.entered_by.includes(userId),
+  };
+}
+
+/** Everything on the desk, what needs this user first and otherwise as the API lists it: latest first. */
+export function deskRows(data: DeskData): DeskRow[] {
+  const byOrder = new Map<string, Trade[]>();
+  for (const trade of data.trades) {
+    const found = byOrder.get(trade.order_id);
+    if (found) found.push(trade);
+    else byOrder.set(trade.order_id, [trade]);
+  }
+  const rows = [
+    ...data.proposals.filter((p) => p.status === "Proposed").map((p) => proposalRow(p, data)),
+    ...data.orders.map((o) => orderRow(o, byOrder.get(o.order_id) ?? [], data)),
+  ];
+  return [...rows.filter((r) => r.needsUser), ...rows.filter((r) => !r.needsUser)];
+}

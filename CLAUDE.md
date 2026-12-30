@@ -22,7 +22,8 @@ repo (`hgraph_api` package) and serves REST + WebSocket endpoints on port 8000.
 2. **Path alias** — use `@/` to import from `src/` (e.g. `import Card from "@/components/shared/Card"`).
 3. **Functional components only** — no class components, use hooks for state and effects.
 4. **React Query for data fetching** — all API calls go through hooks in `src/api/hooks.ts`.
-5. **Tailwind CSS v4** — utility-first styling, no CSS modules or styled-components.
+5. **Tailwind CSS v4** — utility-first styling, no CSS modules or styled-components. The app is dark: the colour
+   scales in `src/index.css` run from dark (50) to light (900), and `white` is the panel colour.
 6. **Never report success before the API has answered** — show the API's reason when it refuses, and keep what
    the user typed. Use `describeError` from `src/api/client.ts` for failed changes.
 7. **A person confirms an AI agent's proposal.** Never confirm or submit one automatically.
@@ -148,6 +149,12 @@ hgraph_oms_ui/
     │   │   ├── CreditDecisionForm.tsx # Reason + decision buttons
     │   │   ├── CreditMessages.tsx     # Messages to credit and their delivery
     │   │   └── creditChoices.ts       # What a user can decide (the API checks the same rules)
+    │   ├── desk/
+    │   │   ├── deskRows.ts            # Orders + drafts + trades -> list lines, and who must act (pure)
+    │   │   ├── DeskList.tsx           # The list, with its views and counts
+    │   │   ├── DeskPanel.tsx          # The order or draft picked, and what this user can do
+    │   │   ├── DeskStatus.tsx         # Status in colour: amber act, red problem, green done, grey under way
+    │   │   └── Side.tsx               # Buy or Sell in its colour
     │   ├── orders/
     │   │   ├── OrderFields.ts         # Shared types, constants, parser result -> form
     │   │   ├── StructuredOrderForm.tsx # Full form with confidence indicators
@@ -156,11 +163,13 @@ hgraph_oms_ui/
     │   │   ├── OrderTicket.tsx        # Tabbed container (3 entry modes)
     │   │   ├── OrderBlotter.tsx       # Order table with status colors + cancel
     │   │   ├── SubmittedNotice.tsx    # What happens next to an order just entered
-    │   │   ├── OrderDetailPanel.tsx   # Order terms, its trades, accept/reject/amend/fill/cancel
+    │   │   ├── OrderDetailPanel.tsx   # Order terms, its trades, OrderActions
+    │   │   ├── OrderActions.tsx       # Accept/reject/amend/fill/cancel, as the user's role allows
     │   │   ├── FillForm.tsx           # Record a fill (safe to retry: one fill ID per fill)
     │   │   └── AmendForm.tsx          # Change quantity and price
     │   ├── proposals/
-    │   │   └── ProposalCard.tsx       # A drafted order beside its source message; confirm or dismiss
+    │   │   ├── ProposalCard.tsx       # A drafted order beside its source message; ProposalActions
+    │   │   └── ProposalActions.tsx    # Confirm or dismiss
     │   ├── trades/
     │   │   ├── TradeTable.tsx         # Trades, and who may change them
     │   │   ├── TradeRow.tsx           # One trade: its status, buttons and open form
@@ -180,7 +189,7 @@ hgraph_oms_ui/
     │       ├── StatusBadge.tsx        # Color-coded status badges
     │       └── styles.ts              # Button and input class names
     ├── pages/                          # Route-level pages
-    │   ├── Dashboard.tsx
+    │   ├── DeskPage.tsx               # First screen: every order and draft, and the one picked
     │   ├── CreditPage.tsx
     │   ├── CreditApprovalsPage.tsx    # Shown only when overrides or extensions are switched on
     │   ├── OrdersPage.tsx
