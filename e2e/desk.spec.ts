@@ -84,9 +84,15 @@ test("an order refused for credit is a problem, with the reason", async ({ page,
   await expect(panel(page).getByRole("alert")).toContainText(/credit/i);
 });
 
-test("a trader sees what the desk is long or short, month by month", async ({ page, request }) => {
+/** The first day of the month this many from now, as the API writes a period: "2027-01" */
+function monthsFromNow(count: number): string {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + count, 1)).toISOString().slice(0, 7);
+}
+
+test("a trader sees the position in lots, by underlying and month", async ({ page, request }) => {
   async function trade(terms: Partial<typeof GAS_ORDER>) {
-    const order = { ...GAS_ORDER, unit: "lots", ...terms };
+    const order = { ...GAS_ORDER, instrument: "WTI Crude Oil", price: "70", unit: "lots", ...terms };
     const entered = await request.post("/api/v1/orders", { headers: { "X-User-Id": "sales1" }, data: order });
     const { order_id } = (await entered.json()) as { order_id: string };
     const headers = { "X-User-Id": "demo" };
@@ -95,24 +101,47 @@ test("a trader sees what the desk is long or short, month by month", async ({ pa
     const filled = await request.post(`/api/v1/orders/${order_id}/fills`, { headers, data: fill });
     expect(filled.ok()).toBe(true);
   }
-  await trade({ quantity: "2", delivery_period: "Q1 2031" });
-  await trade({ quantity: "5", delivery_period: "February 2031", side: "Sell" });
-  await trade({ quantity: "2", delivery_period: "March 2031", side: "Sell" });
+  await trade({ quantity: "7", delivery_period: monthsFromNow(1) });
+  await trade({ quantity: "5", delivery_period: monthsFromNow(2) });
+  await trade({ quantity: "8000", unit: "bbl", delivery_period: monthsFromNow(2), side: "Sell" });
+  await trade({ quantity: "4", delivery_period: monthsFromNow(11), side: "Sell" });
+  await trade({ quantity: "2", delivery_period: monthsFromNow(12) });
+  await trade({ quantity: "2", delivery_period: monthsFromNow(20) });
 
   await openAs(page, "demo", "/");
-  const position = page.getByRole("region", { name: "Desk position" });
-  const month = (name: string) => position.getByRole("row", { name });
-  await expect(position.getByRole("columnheader", { name: "Henry Hub Natural Gas (MMBtu)" })).toBeVisible();
-  await expect(month("Jan 2031")).toContainText("Long 20,000");
-  await expect(month("Feb 2031")).toContainText("Short 30,000");
-  await expect(month("Feb 2031")).toContainText("Bought 20,000, sold 50,000");
-  await expect(month("Mar 2031")).toContainText("Flat");
+  const position = page.getByRole("region", { name: "Position in lots" });
+  // Underlying, twelve months and what comes later
+  await expect(position.getByRole("columnheader")).toHaveCount(14);
+  const oil = position.getByRole("row", { name: /^WTI Crude Oil/ });
+  await expect(oil.getByRole("cell")).toHaveText(["0", "+7", "-3", ...Array<string>(8).fill("0"), "-4", "+4"]);
 
-  // It is the traders' view
   await page.getByRole("button", { name: "Sign out" }).click();
   await openAs(page, "sales1", "/");
   await expect(page.getByRole("heading", { name: "Sales desk" })).toBeVisible();
   await expect(position).toHaveCount(0);
+});
+
+test("credit is shown to Sales and not to traders", async ({ page, request }) => {
+  const response = await request.post("/api/v1/orders", {
+    headers: { "X-User-Id": "sales1" },
+    data: { ...GAS_ORDER, quantity: "310000000" },
+  });
+  expect(response.ok()).toBe(false);
+  const own = await enter(request, "sales1", "11400");
+  const refused = list(page).getByRole("row").filter({ hasText: "310,000,000 MMBtu" });
+  const creditLink = page.getByRole("link", { name: "Credit" });
+
+  await openAs(page, "sales1", "/");
+  await expect(page.getByRole("heading", { name: "Credit room" })).toBeVisible();
+  await expect(creditLink).toBeVisible();
+  await expect(refused).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await openAs(page, "demo", "/");
+  await expect(line(page, own)).toBeVisible();
+  await expect(refused).toHaveCount(0);
+  await expect(creditLink).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Credit room" })).toHaveCount(0);
 });
 
 test("someone who can only read is offered nothing to do", async ({ page, request }) => {

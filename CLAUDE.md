@@ -136,6 +136,7 @@ hgraph_oms_ui/
     │   ├── LoginPrompt.tsx            # Demo accounts (dev) or "Sign in with SSO" (sso)
     │   ├── oidc.ts                    # OpenID Connect sign-in (authorization code + PKCE)
     │   ├── SSOCallback.tsx            # /auth/callback: exchanges the code, asks the API who the user is
+    │   ├── isTrader.ts                # Traders are not shown credit
     │   └── RequireAuth.tsx            # Action-level permission gate
     ├── components/
     │   ├── layout/
@@ -153,7 +154,8 @@ hgraph_oms_ui/
     │   │   ├── deskRows.ts            # Orders + drafts + trades -> list lines, and who must act (pure)
     │   │   ├── DeskList.tsx           # The list, with its views and counts
     │   │   ├── DeskPanel.tsx          # The order or draft picked, and what this user can do
-    │   │   ├── DeskPosition.tsx       # Long or short by product and delivery month, for traders
+    │   │   ├── DeskPosition.tsx       # Position in lots: underlyings down, months across, for traders
+    │   │   ├── positionGrid.ts        # Positions -> the lines and months of that grid (pure)
     │   │   ├── DeskStatus.tsx         # Status in colour: amber act, red problem, green done, grey under way
     │   │   └── Side.tsx               # Buy or Sell in its colour
     │   ├── orders/

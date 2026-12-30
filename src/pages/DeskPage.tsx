@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useCreditOptions, useCreditUtilizations, useOrders, useProposals, useTrades } from "@/api/hooks";
 import { useAuth } from "@/auth/AuthContext";
+import { isTrader } from "@/auth/isTrader";
 import CreditSummary from "@/components/credit/CreditSummary";
 import DeskList from "@/components/desk/DeskList";
 import DeskPanel from "@/components/desk/DeskPanel";
@@ -78,12 +79,14 @@ export default function DeskPage() {
 
       {!entersOnly && <DeskPosition />}
 
-      <section>
-        <h2 className="mb-3 text-lg font-semibold text-slate-800">Credit room</h2>
-        <CreditSummary
-          utilizations={[...utilizations].sort((a, b) => b.utilization_percentage - a.utilization_percentage)}
-        />
-      </section>
+      {!isTrader(entitlements) && (
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-slate-800">Credit room</h2>
+          <CreditSummary
+            utilizations={[...utilizations].sort((a, b) => b.utilization_percentage - a.utilization_percentage)}
+          />
+        </section>
+      )}
     </div>
   );
 }

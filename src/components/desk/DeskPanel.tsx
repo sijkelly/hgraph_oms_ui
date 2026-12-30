@@ -1,5 +1,8 @@
-import { useOrderTrades } from "@/api/hooks";
+import { useCreditOptions, useOrderTrades } from "@/api/hooks";
 import type { Order, OrderProposal, OrderRequest } from "@/api/types";
+import { useAuth } from "@/auth/AuthContext";
+import { isTrader } from "@/auth/isTrader";
+import { isOnCreditHold } from "@/components/credit/creditChoices";
 import CreditHold from "@/components/credit/CreditHold";
 import OrderActions from "@/components/orders/OrderActions";
 import ProposalActions from "@/components/proposals/ProposalActions";
@@ -68,7 +71,11 @@ interface DeskPanelProps {
 
 /** The order or draft picked in the list: its terms, and what this user can do about it. */
 export default function DeskPanel({ row, order, proposal }: DeskPanelProps) {
+  const { userId, entitlements } = useAuth();
+  const { data: creditOptions } = useCreditOptions();
   const id = order?.order_id ?? proposal?.proposal_id;
+  // A trader who entered the order is its salesperson, and has to know
+  const hidesCredit = isTrader(entitlements) && !order?.entered_by.includes(userId);
   return (
     <section aria-label="Selected order" className="space-y-4 rounded-lg border border-blue-600 bg-white p-4">
       {id && (
@@ -89,7 +96,13 @@ export default function DeskPanel({ row, order, proposal }: DeskPanelProps) {
             ]}
           />
           {order.reason && <Notice tone="error">{order.reason}</Notice>}
-          <CreditHold order={order} />
+          {hidesCredit ? (
+            isOnCreditHold(order, creditOptions) && (
+              <p className="text-sm text-slate-600">Not ready to trade yet. Sales is sorting it out.</p>
+            )
+          ) : (
+            <CreditHold order={order} />
+          )}
           <OrderActions order={order} />
           <OrderFills orderId={order.order_id} />
         </>

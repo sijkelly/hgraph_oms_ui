@@ -21,6 +21,18 @@ export function approvalName(approval: string): string {
   return approval.replaceAll("_", " ");
 }
 
+/**
+ * Whether credit still has something to decide about the order. Its hold itself is only taken off when a trader
+ * accepts it, so once credit has agreed, the order is the trader's to accept.
+ */
+export function isOnCreditHold(order: Order, options: CreditOptions | undefined): boolean {
+  if (order.status !== "Pending" || !order.credit_hold) return false;
+  if (order.credit_extension?.status === "Approved") return false;
+  const required = options?.required_approvals ?? [];
+  const given = order.credit_approvals.map((a) => a.approval);
+  return required.length === 0 || !required.every((approval) => given.includes(approval));
+}
+
 export function creditChoices(
   order: Order,
   options: CreditOptions | undefined,
