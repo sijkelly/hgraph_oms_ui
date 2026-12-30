@@ -7,13 +7,12 @@ data rather than the demo data, whose credit limits have fixed expiry dates.
 import json
 import os
 import sys
-from dataclasses import asdict
 
 from hg_oap.credit.credit_limit import CreditLimit, CreditLimitType, CreditStatus, CreditUtilization
 from hg_oap.parties.party import LegalEntity, PartyClassification
 from hgraph_entitlements import get_db_connection, initialize_db, update_user_role
 from hgraph_oms.market_rates import PRICE, MarketRateStore
-from hgraph_oms.products import DEFAULT_PRODUCTS, ProductSpec
+from hgraph_oms.products import DEFAULT_PRODUCTS, ProductSpec, product_row
 from hgraph_static_admin.credit_store import init_credit_db, upsert_credit_limit, upsert_credit_utilization
 from hgraph_static_admin.party_store import init_party_db, upsert_legal_entity
 
@@ -24,7 +23,7 @@ LIMIT = 50_000_000.0
 db_dir = sys.argv[1]
 os.makedirs(db_dir, exist_ok=True)
 
-# The demo products, and two options: one listed on an exchange, one over the counter
+# The demo products, two options (one listed on an exchange, one over the counter) and a future with position limits
 OPTIONS = (
     ProductSpec(
         name="Henry Hub Option",
@@ -52,6 +51,19 @@ OPTIONS = (
         exercise_style="European",
     ),
 )
+FUTURE = ProductSpec(
+    name="Henry Hub Future",
+    pricing_instrument="future",
+    commodity_reference="NATURAL GAS-HENRY HUB-NYMEX",
+    currency="USD",
+    price_unit="MMBtu",
+    asset="NaturalGas",
+    exchange="NYMEX",
+    contract_code="NG",
+    lot_size=10_000.0,
+    lot_unit="MMBtu/month",
+    position_limits=(("single_month", 100.0), ("all_months", 150.0)),
+)
 # Delivered physically, at a fixed price and against an index
 PHYSICAL = tuple(
     ProductSpec(
@@ -67,7 +79,7 @@ PHYSICAL = tuple(
     for name, priced in (("Henry Hub Physical", "physical"), ("Henry Hub Physical Index", "physical_index"))
 )
 with open(os.path.join(db_dir, "products.json"), "w", encoding="utf-8") as file:
-    products = [asdict(product) for product in (*DEFAULT_PRODUCTS, *OPTIONS, *PHYSICAL)]
+    products = [product_row(product) for product in (*DEFAULT_PRODUCTS, *OPTIONS, FUTURE, *PHYSICAL)]
     json.dump([{name: value for name, value in product.items() if value} for product in products], file)
 
 party_db = os.path.join(db_dir, "party_data.db")

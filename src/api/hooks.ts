@@ -18,6 +18,7 @@ import type {
   OrderProposal,
   OrderRequest,
   PricedTerms,
+  PositionLimits,
   PriceRequest,
   Trade,
   NLPParseResponse,
@@ -293,6 +294,14 @@ export function usePositions() {
   return useQuery({
     queryKey: ["positions"],
     queryFn: () => get<DeskPositions>("/api/v1/positions"),
+    refetchInterval: 5_000,
+  });
+}
+
+export function usePositionLimits() {
+  return useQuery({
+    queryKey: ["positions", "limits"],
+    queryFn: () => get<PositionLimits>("/api/v1/positions/limits"),
     refetchInterval: 5_000,
   });
 }

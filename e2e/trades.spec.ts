@@ -145,7 +145,7 @@ test("orders can be entered, amended and filled below zero and at zero", async (
 test("the form offers the desk's products, the units each can be in, and the size of a lot", async ({ page }) => {
   await openAs(page, "admin", ORDER_FORM);
   const units = page.getByLabel("Unit").getByRole("option");
-  await expect(page.locator("#order-products option")).toHaveCount(8);
+  await expect(page.locator("#order-products option")).toHaveCount(9);
   await page.getByLabel("Instrument").fill("PJM Western Hub Power");
   await expect(units).toHaveText(["Select...", "MWh", "MWh/day", "MWh/month", "MW"]);
   await page.getByLabel("Unit").selectOption("MW");

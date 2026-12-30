@@ -163,6 +163,8 @@ hgraph_oms_ui/
     │   │   ├── DeskPanel.tsx          # The order or draft picked, and what this user can do
     │   │   ├── OrderFills.tsx         # An order's fills, with a link to them on the Trades page
     │   │   ├── DeskPosition.tsx       # Position in lots: underlyings down, months across, for traders
+    │   │   ├── DeskLimits.tsx         # Futures and listed options against exchange limits, for the whole firm if it reports
+    │   │   ├── LimitCell.tsx, Net.tsx # A position with its limit; a figure in lots, plus or minus
     │   │   ├── positionGrid.ts        # Positions -> the lines and months of that grid (pure)
     │   │   ├── DeskStatus.tsx         # Status in colour: amber act, red problem, green done, grey under way
     │   │   └── Side.tsx               # Buy or Sell in its colour
