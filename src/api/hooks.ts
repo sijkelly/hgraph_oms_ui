@@ -152,6 +152,7 @@ export function useOrders(enabled = true) {
     queryKey: ["orders"],
     queryFn: () => get<Order[]>("/api/v1/orders"),
     refetchInterval: 5_000,
+    refetchIntervalInBackground: true, // for alerts while another window is in front
   });
 }
 
@@ -347,12 +348,9 @@ export function useCancelTrade() {
 export function useProposals() {
   return useQuery({
     queryKey: ["proposals"],
-    queryFn: async () => {
-      const proposals = await get<OrderProposal[]>("/api/v1/proposals");
-      // The API leaves months out of a draft, which cannot have a volume for each month yet
-      return proposals.map((proposal) => ({ ...proposal, order: { ...proposal.order, months: proposal.order.months ?? [] } }));
-    },
+    queryFn: () => get<OrderProposal[]>("/api/v1/proposals"),
     refetchInterval: 5_000,
+    refetchIntervalInBackground: true, // for alerts while another window is in front
   });
 }
 
@@ -384,6 +382,7 @@ export function usePriceRequests() {
     queryKey: ["price-requests"],
     queryFn: () => get<PriceRequest[]>("/api/v1/price-requests"),
     refetchInterval: 5_000,
+    refetchIntervalInBackground: true, // for alerts while another window is in front
   });
 }
 
