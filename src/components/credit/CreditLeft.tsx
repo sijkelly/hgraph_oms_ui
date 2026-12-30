@@ -2,6 +2,7 @@ import { useCreditRoom } from "@/api/hooks";
 import type { CreditRoom, OrderRequest } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { isTrader } from "@/auth/isTrader";
+import { hasMonthPrices, hasQuantity } from "@/components/orders/describeTerms";
 import Notice from "@/components/shared/Notice";
 import { cn, formatCurrency } from "@/lib/utils";
 import { useSettled } from "@/lib/useSettled";
@@ -14,11 +15,11 @@ interface CreditLeftProps {
   hideProblem?: boolean;
 }
 
-function Figures({ room, hideProblem }: { room: CreditRoom; hideProblem: boolean }) {
+function Figures({ room, isOption, hideProblem }: { room: CreditRoom; isOption: boolean; hideProblem: boolean }) {
   const { currency, limit, used, order_value, left, problem } = room;
   const isOver = left !== null && left < 0;
   const lines: [string, number | null][] = [
-    ["This order is worth", order_value],
+    [isOption ? "This order is worth, at its strike" : "This order is worth", order_value],
     ["Credit limit", limit],
     ["Already used, with open orders", used],
   ];
@@ -57,10 +58,10 @@ export default function CreditLeft({ terms, orderId, hideProblem = false }: Cred
   const isComplete = !!(
     settled.instrument &&
     settled.side &&
-    settled.quantity &&
+    hasQuantity(settled) &&
     settled.unit &&
     settled.counterparty &&
-    (settled.price || settled.order_type === "Market")
+    (settled.price || hasMonthPrices(settled) || settled.order_type === "Market")
   );
   const { data, error } = useCreditRoom(settled, orderId, !isTrader(entitlements) && (!!orderId || isComplete));
 
@@ -70,7 +71,7 @@ export default function CreditLeft({ terms, orderId, hideProblem = false }: Cred
   return (
     <section aria-label="Customer credit" className="space-y-3">
       {isCurrent && data ? (
-        <Figures room={data} hideProblem={hideProblem} />
+        <Figures room={data} isOption={!!terms.option_type} hideProblem={hideProblem} />
       ) : (
         <p className="text-sm text-slate-500">
           {isCurrent && error ? `Credit cannot be worked out: ${error.message}` : "Working out the credit left..."}

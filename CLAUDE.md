@@ -164,6 +164,10 @@ hgraph_oms_ui/
     │   │   └── Side.tsx               # Buy or Sell in its colour
     │   ├── orders/
     │   │   ├── OrderFields.ts         # Shared types, constants, parser result -> form
+    │   │   ├── describeTerms.ts       # Strike, volumes and prices of an order in words (pure)
+    │   │   ├── deliveryMonths.ts      # "Q1 2027" -> its months, as the API reads them (pure)
+    │   │   ├── MonthsEditor.tsx       # Type a volume, and maybe a price, for each month of a strip
+    │   │   ├── MonthTable.tsx         # The same, to read
     │   │   ├── StructuredOrderForm.tsx # Full form with confidence indicators
     │   │   ├── ChatPasteEntry.tsx     # Paste + parse mode
     │   │   ├── NLPOrderEntry.tsx      # Natural language, read when submitted

@@ -7,6 +7,7 @@ import Notice from "@/components/shared/Notice";
 import { dangerButton, primaryButton, secondaryButton } from "@/components/shared/styles";
 import AmendForm from "./AmendForm";
 import FillForm from "./FillForm";
+import { hasMonthPrices } from "./describeTerms";
 import { OPEN_STATUSES } from "./OrderFields";
 
 /** What can be done to an open order: accept, reject, fill, amend or cancel it. */
@@ -22,7 +23,10 @@ export default function OrderActions({ order }: { order: Order }) {
   const may = (action: string) => entitlements?.allowed_actions.includes(action) ?? false;
   const canTrade = may("execute_trade");
   const canCancel = canTrade || (may("place_order") && order.entered_by.includes(userId));
-  const canAmend = canCancel && may("place_order");
+  // With a price for each month there is nothing the API lets anyone amend; nor is there for a
+  // market order whose volumes vary
+  const isFixed = hasMonthPrices(order) || (order.months.length > 0 && order.order_type === "Market");
+  const canAmend = canCancel && may("place_order") && !isFixed;
 
   const isPending = order.status === "Pending";
   const isFillable = !isPending;

@@ -31,19 +31,22 @@ export default function AmendForm({ order, onDone }: AmendFormProps) {
     <form onSubmit={handleSubmit} aria-label="Amend order" className="space-y-3">
       <h4 className="text-sm font-semibold text-slate-900">Amend order</h4>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="text-xs font-medium text-slate-600">
-          New quantity ({order.unit || "units"})
-          <input
-            type="text"
-            inputMode="decimal"
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-            className={inputClass}
-          />
-        </label>
+        {/* The API does not change volumes that vary by month */}
+        {order.months.length === 0 && (
+          <label className="text-xs font-medium text-slate-600">
+            New quantity ({order.unit || "units"})
+            <input
+              type="text"
+              inputMode="decimal"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              className={inputClass}
+            />
+          </label>
+        )}
         {order.order_type !== "Market" && (
           <label className="text-xs font-medium text-slate-600">
-            New price
+            {order.option_type ? "New premium" : "New price"}
             <input
               type="text" // not a decimal keypad: phones' have no minus sign
               value={price}

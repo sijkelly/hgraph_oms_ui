@@ -1,4 +1,8 @@
 import { useEntities, useProducts } from "@/api/hooks";
+import type { StripMonth } from "@/api/types";
+import { deliveryMonths } from "./deliveryMonths";
+import { hasMonthPrices } from "./describeTerms";
+import MonthsEditor from "./MonthsEditor";
 import type { OrderFormData } from "./OrderFields";
 import { SIDE_OPTIONS, ORDER_TYPE_OPTIONS, findProduct, unitOptions } from "./OrderFields";
 import Notice from "@/components/shared/Notice";
@@ -47,22 +51,56 @@ export default function StructuredOrderForm({
   const { data: products = [], error: productsError } = useProducts();
   const product = findProduct(products, data.instrument);
 
-  function set(field: keyof OrderFormData, value: string) {
+  function set(field: Exclude<keyof OrderFormData, "months">, value: string) {
     onChange({ ...data, [field]: value });
   }
 
   function setInstrument(instrument: string) {
     // A unit the newly named product cannot be in has to be chosen again
-    const units = findProduct(products, instrument)?.units;
-    onChange({ ...data, instrument, unit: units && !units.includes(data.unit) ? "" : data.unit });
+    const named = findProduct(products, instrument);
+    const unit = named && !named.units.includes(data.unit) ? "" : data.unit;
+    // Terms that the named product cannot have would otherwise be sent without being on screen
+    const option = named && named.kind !== "option" ? { option_type: "", strike: "" } : {};
+    onChange({ ...data, instrument, unit, ...option, months: named?.contract_code ? [] : data.months });
+  }
+
+  function setPeriod(delivery_period: string) {
+    const period = deliveryMonths(delivery_period);
+    let months = data.months;
+    // While it is still being typed, what was entered for each month is kept
+    if (months.length > 0 && period.length > 0) months = period.length > 1 ? toMonths(period) : [];
+    onChange({ ...data, delivery_period, months });
+  }
+
+  function toMonths(period: string[]): StripMonth[] {
+    return period.map(
+      (month) => data.months.find((m) => m.month === month) ?? { month, quantity: data.quantity, price: "" },
+    );
+  }
+
+  function setVaries(varies: boolean) {
+    onChange({ ...data, quantity: "", months: varies ? toMonths(period) : [] });
+  }
+
+  function setMonths(months: StripMonth[]) {
+    // The order has one price or a price for each month, never both
+    onChange({ ...data, months, price: hasMonthPrices({ months }) ? "" : data.price });
   }
 
   function setOrderType(orderType: string) {
     // The API refuses a market order that carries a price
-    onChange({ ...data, order_type: orderType, price: orderType === "Market" ? "" : data.price });
+    const isMarket = orderType === "Market";
+    const months = isMarket ? data.months.map((month) => ({ ...month, price: "" })) : data.months;
+    onChange({ ...data, order_type: orderType, price: isMarket ? "" : data.price, months });
   }
 
   const isMarket = data.order_type === "Market";
+  // Read from a message, the terms may name an option before the product is known
+  const isOption = product ? product.kind === "option" : !!(data.option_type || data.strike);
+  const varies = data.months.length > 0;
+  const period = deliveryMonths(data.delivery_period);
+  const canVary = varies || (period.length > 1 && !product?.contract_code);
+  const pricedByMonth = hasMonthPrices(data);
 
   const inputCls =
     "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50";
@@ -114,6 +152,39 @@ export default function StructuredOrderForm({
         </datalist>
       </div>
 
+      {isOption && (
+        <>
+          <div>
+            <label htmlFor="order-option_type" className="block text-xs font-medium text-slate-600 mb-1">
+              Call or put <ConfidenceDot confidence={confidences?.option_type} />
+            </label>
+            <select
+              id="order-option_type"
+              value={data.option_type}
+              onChange={(e) => set("option_type", e.target.value)}
+              className={inputCls}
+            >
+              <option value="">Select...</option>
+              <option value="Call">Call</option>
+              <option value="Put">Put</option>
+            </select>
+          </div>
+          <div className="lg:col-span-2">
+            <label htmlFor="order-strike" className="block text-xs font-medium text-slate-600 mb-1">
+              Strike <ConfidenceDot confidence={confidences?.strike} />
+            </label>
+            <input
+              type="text"
+              placeholder="4.50"
+              id="order-strike"
+              value={data.strike}
+              onChange={(e) => set("strike", e.target.value)}
+              className={inputCls}
+            />
+          </div>
+        </>
+      )}
+
       {/* Quantity */}
       <div>
         <label htmlFor="order-quantity" className="block text-xs font-medium text-slate-600 mb-1">
@@ -121,7 +192,8 @@ export default function StructuredOrderForm({
         </label>
         <input
           type="text"
-          placeholder="50000"
+          placeholder={varies ? "By month, below" : "50000"}
+          disabled={varies}
           id="order-quantity"
           value={data.quantity}
           onChange={(e) => set("quantity", e.target.value)}
@@ -155,12 +227,12 @@ export default function StructuredOrderForm({
       {/* Price */}
       <div>
         <label htmlFor="order-price" className="block text-xs font-medium text-slate-600 mb-1">
-          Price <ConfidenceDot confidence={confidences?.price} />
+          {isOption ? "Premium" : "Price"} <ConfidenceDot confidence={confidences?.price} />
         </label>
         <input
           type="text"
-          placeholder={isMarket ? "None: market order" : "3.45"}
-          disabled={isMarket && !data.price}
+          placeholder={isMarket ? "None: market order" : pricedByMonth ? "By month, below" : "3.45"}
+          disabled={(isMarket || pricedByMonth) && !data.price}
           id="order-price"
           value={data.price}
           onChange={(e) => set("price", e.target.value)}
@@ -216,9 +288,15 @@ export default function StructuredOrderForm({
           placeholder="January 2026"
           id="order-delivery_period"
           value={data.delivery_period}
-          onChange={(e) => set("delivery_period", e.target.value)}
+          onChange={(e) => setPeriod(e.target.value)}
           className={`${inputCls} ${fieldClass(confidences?.delivery_period)}`}
         />
+        {canVary && (
+          <label className="mt-2 flex items-center gap-2 text-sm text-slate-600">
+            <input type="checkbox" checked={varies} onChange={(e) => setVaries(e.target.checked)} />
+            Volume varies by month
+          </label>
+        )}
       </div>
 
       {/* Portfolio */}
@@ -250,6 +328,12 @@ export default function StructuredOrderForm({
           className={`${inputCls} ${fieldClass(confidences?.book)}`}
         />
       </div>
+
+      {varies && (
+        <div className="md:col-span-2 lg:col-span-3">
+          <MonthsEditor months={data.months} unit={data.unit} hasPrices={!isMarket} onChange={setMonths} />
+        </div>
+      )}
     </div>
   );
 }

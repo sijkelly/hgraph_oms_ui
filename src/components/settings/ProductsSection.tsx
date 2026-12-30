@@ -8,9 +8,10 @@ export default function ProductsSection() {
     <Loaded query={useProducts()}>
       {(products) => (
         <SettingsTable
-          columns={["Product", "Also called", "Priced in", "Can be ordered in", "One lot is"]}
+          columns={["Product", "Kind", "Also called", "Priced in", "Can be ordered in", "One lot is"]}
           rows={products.map((product) => [
             product.instrument,
+            { swap: "Swap", future: "Future", option: "Option", physical: "Physical" }[product.kind],
             product.aliases.join(", ") || "—",
             `${product.currency} per ${product.price_unit}`,
             product.units.join(", "),

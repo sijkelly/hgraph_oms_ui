@@ -266,10 +266,14 @@ export function useUnconfirmedTrades() {
 
 /** What an order takes from credit: one already entered if `orderId` is given, otherwise one with these terms. */
 export function useCreditRoom(terms: OrderRequest, orderId: string | undefined, enabled: boolean) {
-  const { instrument, side, quantity, unit, price, counterparty, delivery_period, order_type } = terms;
+  const { instrument, side, unit, price, counterparty, delivery_period, order_type, option_type, strike, months } = terms;
+  const quantity = months.length > 0 ? "" : terms.quantity; // it follows from the months
   const params = new URLSearchParams({
-    instrument, side, quantity, unit, price, counterparty, delivery_period, order_type,
+    instrument, side, quantity, unit, price, counterparty, delivery_period, order_type, option_type, strike,
   });
+  for (const month of months) {
+    params.append("months", [month.month, month.quantity, ...(month.price ? [month.price] : [])].join(":"));
+  }
   const path = orderId ? `orders/${encodeURIComponent(orderId)}` : `check?${params.toString()}`;
   return useQuery({
     queryKey: ["credit-room", path],
@@ -338,7 +342,11 @@ export function useCancelTrade() {
 export function useProposals() {
   return useQuery({
     queryKey: ["proposals"],
-    queryFn: () => get<OrderProposal[]>("/api/v1/proposals"),
+    queryFn: async () => {
+      const proposals = await get<OrderProposal[]>("/api/v1/proposals");
+      // The API leaves months out of a draft, which cannot have a volume for each month yet
+      return proposals.map((proposal) => ({ ...proposal, order: { ...proposal.order, months: proposal.order.months ?? [] } }));
+    },
     refetchInterval: 5_000,
   });
 }
