@@ -15,6 +15,8 @@ export interface DeskRow {
   /** Percentage of the quantity filled */
   done: number;
   booking: string;
+  /** Whether a trade of it is stuck: not booked, not sent, or refused by the ETRM */
+  isTradeStuck: boolean;
   needsUser: boolean;
   isUnderway: boolean;
   isProblem: boolean;
@@ -27,6 +29,8 @@ export interface DeskData {
   orders: Order[];
   proposals: OrderProposal[];
   trades: Trade[];
+  /** Versions of trades that the ETRM refused or has not answered for */
+  unconfirmed: Trade[];
   creditOptions: CreditOptions | undefined;
   userId: string;
   entitlements: UserEntitlements | undefined;
@@ -47,11 +51,19 @@ const UNDERWAY_LABELS: Partial<Record<Order["status"], string>> = {
 };
 
 /** How an order's trades stand, worst first: the desk needs to know about the one that is stuck. */
-function bookingOf(trades: Trade[]): { text: string; failed: boolean } {
+function bookingOf(trades: Trade[], unconfirmed: Trade[]): { text: string; failed: boolean } {
   if (trades.some((t) => t.status === "Failed")) return { text: "Not booked", failed: true };
+  if (unconfirmed.some((t) => t.reply_status === "Rejected")) return { text: "Refused", failed: true };
+  if (trades.some((t) => t.delivery_status === "Pending" && t.delivery_attempts > 0)) {
+    return { text: "Cannot be sent", failed: true };
+  }
   if (trades.some((t) => t.delivery_status === "Pending")) return { text: "Waiting to send", failed: false };
   const live = trades.filter((t) => !t.cancelled);
   if (live.length === 0) return { text: "Nothing yet", failed: false };
+  if (live.every((t) => t.reply_status === "Acknowledged")) {
+    return { text: live.length === 1 ? `Deal ${live[0].deal_number}` : `${live.length} deals`, failed: false };
+  }
+  if (unconfirmed.length > 0) return { text: "No answer yet", failed: false };
   return { text: live.every((t) => t.delivery_status === "Sent") ? "Sent" : "Booked", failed: false };
 }
 
@@ -81,6 +93,7 @@ function proposalRow(proposal: OrderProposal, data: DeskData): DeskRow {
     terms: proposal.order,
     done: 0,
     booking: "Nothing yet",
+    isTradeStuck: false,
     needsUser,
     isUnderway: isOpen && !needsUser,
     isProblem: false,
@@ -89,9 +102,9 @@ function proposalRow(proposal: OrderProposal, data: DeskData): DeskRow {
   };
 }
 
-function orderRow(order: Order, trades: Trade[], data: DeskData): DeskRow {
+function orderRow(order: Order, trades: Trade[], unconfirmed: Trade[], data: DeskData): DeskRow {
   const { userId, entitlements, creditOptions } = data;
-  const booking = bookingOf(trades);
+  const booking = bookingOf(trades, unconfirmed);
   const isHeld = isOnCreditHold(order, creditOptions);
   const canAccept =
     order.status === "Pending" && !isHeld && (entitlements?.allowed_actions.includes("execute_trade") ?? false);
@@ -114,6 +127,7 @@ function orderRow(order: Order, trades: Trade[], data: DeskData): DeskRow {
     terms: order,
     done: Math.floor((100 * Number(order.filled_quantity || 0)) / Number(order.quantity)) || 0,
     booking: booking.text,
+    isTradeStuck: booking.failed,
     needsUser,
     isUnderway: !!underway && !needsUser,
     // A refusal is news on the day; a trade that is not booked stays a problem until someone fixes it
@@ -131,20 +145,26 @@ function refusedOnEntry(order: Order): boolean {
   return order.status === "Rejected" && order.entered_by.includes(order.updated_by);
 }
 
+function byOrder(trades: Trade[]): Map<string, Trade[]> {
+  const found = new Map<string, Trade[]>();
+  for (const trade of trades) {
+    const sameOrder = found.get(trade.order_id);
+    if (sameOrder) sameOrder.push(trade);
+    else found.set(trade.order_id, [trade]);
+  }
+  return found;
+}
+
 /** Everything on the desk, what needs this user first and otherwise as the API lists it: latest first. */
 export function deskRows(data: DeskData): DeskRow[] {
-  const byOrder = new Map<string, Trade[]>();
-  for (const trade of data.trades) {
-    const found = byOrder.get(trade.order_id);
-    if (found) found.push(trade);
-    else byOrder.set(trade.order_id, [trade]);
-  }
+  const trades = byOrder(data.trades);
+  const unconfirmed = byOrder(data.unconfirmed);
   const orders = isTrader(data.entitlements)
     ? data.orders.filter((o) => o.entered_by.includes(data.userId) || !refusedOnEntry(o))
     : data.orders;
   const rows = [
     ...data.proposals.filter((p) => p.status !== "Confirmed").map((p) => proposalRow(p, data)),
-    ...orders.map((o) => orderRow(o, byOrder.get(o.order_id) ?? [], data)),
+    ...orders.map((o) => orderRow(o, trades.get(o.order_id) ?? [], unconfirmed.get(o.order_id) ?? [], data)),
   ];
   return [...rows.filter((r) => r.needsUser), ...rows.filter((r) => !r.needsUser)];
 }

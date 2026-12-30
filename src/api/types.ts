@@ -243,11 +243,18 @@ export interface Trade {
   /** Who made this version and why; empty for the first */
   changed_by: string;
   change_reason: string;
-  /** Empty when delivery to a downstream system is not configured */
+  /** Empty when delivery to an ETRM is not configured */
   delivery_status: "" | "Pending" | "Sent";
   delivery_attempts: number;
   delivery_detail: string;
   delivery_updated_at: string;
+  /** What the ETRM said about this version once it had it; empty if it is not expected to answer */
+  reply_status: "" | "Waiting" | "Acknowledged" | "Rejected";
+  /** Its number for the deal, once acknowledged */
+  deal_number: string;
+  /** Why it was rejected, or what is odd about the answer */
+  reply_detail: string;
+  reply_updated_at: string;
 }
 
 /** What an order takes from its counterparty's credit. Amounts that cannot be worked out are null. */

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useCreditOptions, useCreditUtilizations, useOrders, useProposals, useTrades } from "@/api/hooks";
+import { useCreditOptions, useCreditUtilizations, useOrders, useProposals, useTrades, useUnconfirmedTrades } from "@/api/hooks";
 import { useAuth } from "@/auth/AuthContext";
 import { isTrader } from "@/auth/isTrader";
 import CreditSummary from "@/components/credit/CreditSummary";
@@ -18,6 +18,7 @@ export default function DeskPage() {
   const orders = useOrders();
   const proposals = useProposals();
   const trades = useTrades();
+  const unconfirmed = useUnconfirmedTrades();
   const { data: creditOptions } = useCreditOptions();
   const { data: utilizations = [] } = useCreditUtilizations();
 
@@ -36,11 +37,12 @@ export default function DeskPage() {
     orders: orders.data ?? [],
     proposals: proposals.data ?? [],
     trades: trades.data ?? [],
+    unconfirmed: unconfirmed.data ?? [],
     creditOptions,
     userId,
     entitlements,
   }).filter((row) => !mineOnly || row.isMine);
-  const error = orders.error ?? proposals.error ?? trades.error;
+  const error = orders.error ?? proposals.error ?? trades.error ?? unconfirmed.error;
 
   return (
     <div className="space-y-4">

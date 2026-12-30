@@ -49,7 +49,7 @@ export default function CorrectTradeForm({ trade, order, onDone, onClose }: Corr
   return (
     <form onSubmit={handleSubmit} aria-label="Correct trade" className="space-y-3">
       <p className="text-sm text-slate-600">
-        The downstream system is sent the corrected trade. If the counterparty, product, side or delivery
+        The ETRM is sent the corrected trade. If the counterparty, product, side or delivery
         is wrong, cancel the trade and enter it again.
       </p>
       <div className="flex flex-wrap items-end gap-3">

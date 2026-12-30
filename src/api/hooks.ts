@@ -250,6 +250,18 @@ export function useTrades() {
   });
 }
 
+/**
+ * Every version of a trade that the ETRM rejected or has not answered for, unless a later answer
+ * settled it. More than the latest version is needed to tell, so the API works this out.
+ */
+export function useUnconfirmedTrades() {
+  return useQuery({
+    queryKey: ["trades", "unconfirmed"],
+    queryFn: () => get<Trade[]>("/api/v1/trades?unconfirmed=true"),
+    refetchInterval: 5_000,
+  });
+}
+
 /** What an order takes from credit: one already entered if `orderId` is given, otherwise one with these terms. */
 export function useCreditRoom(terms: OrderRequest, orderId: string | undefined, enabled: boolean) {
   const { instrument, side, quantity, unit, price, counterparty, delivery_period, order_type } = terms;
