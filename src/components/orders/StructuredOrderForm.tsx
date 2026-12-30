@@ -89,7 +89,9 @@ export default function StructuredOrderForm({
 
   function setOrderType(orderType: string) {
     // The API refuses a market order that carries a price
-    onChange({ ...data, order_type: orderType, price: orderType === "Market" ? "" : data.price });
+    const isMarket = orderType === "Market";
+    const months = isMarket ? data.months.map((month) => ({ ...month, price: "" })) : data.months;
+    onChange({ ...data, order_type: orderType, price: isMarket ? "" : data.price, months });
   }
 
   const isMarket = data.order_type === "Market";
@@ -329,7 +331,7 @@ export default function StructuredOrderForm({
 
       {varies && (
         <div className="md:col-span-2 lg:col-span-3">
-          <MonthsEditor months={data.months} unit={data.unit} onChange={setMonths} />
+          <MonthsEditor months={data.months} unit={data.unit} hasPrices={!isMarket} onChange={setMonths} />
         </div>
       )}
     </div>

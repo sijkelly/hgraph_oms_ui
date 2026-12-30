@@ -6,11 +6,13 @@ interface MonthsEditorProps {
   months: StripMonth[];
   /** What each quantity is in */
   unit: string;
+  /** Not for a market order, which has no price */
+  hasPrices: boolean;
   onChange: (months: StripMonth[]) => void;
 }
 
 /** Type a volume for each month of a strip, and a price too if they differ. */
-export default function MonthsEditor({ months, unit, onChange }: MonthsEditorProps) {
+export default function MonthsEditor({ months, unit, hasPrices, onChange }: MonthsEditorProps) {
   function set(changed: string, field: "quantity" | "price", value: string) {
     onChange(months.map((month) => (month.month === changed ? { ...month, [field]: value } : month)));
   }
@@ -18,7 +20,8 @@ export default function MonthsEditor({ months, unit, onChange }: MonthsEditorPro
   return (
     <fieldset className="space-y-2">
       <legend className="text-xs font-medium text-slate-600">
-        Each month: volume{unit && ` in ${unit}`}, and price if they differ. Leave every price empty to use one for them all.
+        Each month: volume{unit && ` in ${unit}`}
+        {hasPrices && ", and price if they differ. Leave every price empty to use one for them all"}.
       </legend>
       <div className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
         {months.map(({ month, quantity, price }) => (
@@ -32,14 +35,16 @@ export default function MonthsEditor({ months, unit, onChange }: MonthsEditorPro
               onChange={(e) => set(month, "quantity", e.target.value)}
               className={cn(inputClass, "mt-0 w-28")}
             />
-            <input
-              type="text"
-              aria-label={`Price for ${formatMonth(month)}`}
-              placeholder="Price"
-              value={price}
-              onChange={(e) => set(month, "price", e.target.value)}
-              className={cn(inputClass, "mt-0 w-24")}
-            />
+            {hasPrices && (
+              <input
+                type="text"
+                aria-label={`Price for ${formatMonth(month)}`}
+                placeholder="Price"
+                value={price}
+                onChange={(e) => set(month, "price", e.target.value)}
+                className={cn(inputClass, "mt-0 w-24")}
+              />
+            )}
           </div>
         ))}
       </div>

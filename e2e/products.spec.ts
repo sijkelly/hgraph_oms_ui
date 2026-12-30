@@ -110,11 +110,20 @@ test("a strip with a price for each month is filled at those prices", async ({ p
   await expect(detail(page).getByLabel("Fill price")).toHaveCount(0);
   await detail(page).getByRole("button", { name: "Record Fill" }).click();
   await expectStatus(page, id, "Filled");
+  await openTrades(page);
+  await tradeRows(page, id).getByRole("button", { name: "Correct" }).click();
+  await expect(page.getByLabel("Corrected book")).toBeVisible();
+  await expect(page.getByLabel("Corrected price")).toHaveCount(0);
 });
 
 test("a shorter period drops its extra months, and a single month cannot vary", async ({ page }) => {
   await openAs(page, "admin", ORDER_FORM);
   await fillStrip(page, ["1000", "2000", "3000"]);
+  await page.getByLabel("Price for Jan 28").fill("70");
+  await page.getByLabel("Order Type").selectOption("Market");
+  await expect(page.getByLabel(/^Price for/)).toHaveCount(0);
+  await page.getByLabel("Order Type").selectOption("Limit");
+  await expect(page.getByLabel("Price for Jan 28")).toHaveValue(""); // not sent while it was out of sight
   await page.getByLabel("Delivery Period").fill("Q2 2028");
   await expect(page.getByLabel(/^Volume for/)).toHaveCount(3);
   await expect(page.getByLabel("Volume for Apr 28")).toBeVisible();
