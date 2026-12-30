@@ -137,6 +137,11 @@ export function useProducts() {
   });
 }
 
+/** The product with this name, as orders and trades carry it. */
+export function useProduct(instrument: string | undefined): Product | undefined {
+  return useProducts().data?.find((product) => product.instrument === instrument);
+}
+
 // ---------------------------------------------------------------------------
 // Orders
 // ---------------------------------------------------------------------------

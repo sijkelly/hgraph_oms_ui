@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { describeError } from "@/api/client";
-import { useCorrectTrade } from "@/api/hooks";
+import { useCorrectTrade, useProduct } from "@/api/hooks";
 import type { Order, Trade } from "@/api/types";
-import { hasMonthPrices } from "@/components/orders/describeTerms";
+import { hasMonthPrices, priceName } from "@/components/orders/describeTerms";
 import Notice from "@/components/shared/Notice";
 import { inputClass, primaryButton, secondaryButton } from "@/components/shared/styles";
 
@@ -15,6 +15,7 @@ interface CorrectTradeFormProps {
 
 export default function CorrectTradeForm({ trade, order, onDone, onClose }: CorrectTradeFormProps) {
   const correctTrade = useCorrectTrade();
+  const product = useProduct(order.instrument);
   // Send only what the user changed, so a correction by someone else meanwhile is not undone
   const [original] = useState(trade);
   const [quantity, setQuantity] = useState(trade.quantity);
@@ -43,7 +44,7 @@ export default function CorrectTradeForm({ trade, order, onDone, onClose }: Corr
   const fields = [
     { label: `Corrected quantity (${order.unit || "units"})`, value: quantity, set: setQuantity },
     // With a price for each month, the API takes no other
-    ...(hasMonthPrices(order) ? [] : [{ label: "Corrected price", value: price, set: setPrice }]),
+    ...(hasMonthPrices(order) ? [] : [{ label: `Corrected ${priceName(order, product)}`, value: price, set: setPrice }]),
     { label: "Corrected portfolio", value: portfolio, set: setPortfolio },
     { label: "Corrected book", value: book, set: setBook },
   ];

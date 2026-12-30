@@ -1,9 +1,15 @@
-import type { OrderRequest, PricedTerms } from "@/api/types";
+import type { OrderRequest, PricedTerms, Product } from "@/api/types";
 import { formatQuantity } from "@/lib/utils";
 
 /** "Call, strike 4.5", or nothing for anything but an option. */
 export function optionText(terms: PricedTerms): string {
   return terms.option_type && `${terms.option_type}, strike ${terms.strike || "not given"}`;
+}
+
+/** "Physical, delivered at Henry Hub, Firm", or nothing for a product that is not delivered. */
+export function deliveryText(product: Product | undefined): string {
+  if (!product?.delivery_point) return "";
+  return ["Physical", `delivered at ${product.delivery_point}`, product.delivery_terms].filter(Boolean).join(", ");
 }
 
 export function hasMonthPrices(terms: Pick<OrderRequest, "months">): boolean {
@@ -21,9 +27,17 @@ export function orderQuantity(terms: PricedTerms, quantity: string): string {
   return formatQuantity(isWorkedOut ? String(Math.round(Number(quantity) * 100) / 100) : quantity);
 }
 
-/** A price of this order. The average of the months' own prices is worked out, so it is rounded to be read. */
-export function orderPrice(terms: Pick<OrderRequest, "months">, price: string): string {
-  return hasMonthPrices(terms) && Number(price) ? String(Math.round(Number(price) * 10_000) / 10_000) : price;
+/** What this order's price is called: "premium", "differential" or "price". */
+export function priceName(terms: PricedTerms, product: Product | undefined): string {
+  if (terms.option_type) return "premium";
+  return product?.index_priced ? "differential" : "price";
+}
+
+/** A price as this order has it, "3.45", or "index -0.05" where it is a differential. The average of the months' own prices is worked out, so it is rounded to be read. */
+export function orderPrice(terms: Pick<OrderRequest, "months">, price: string, product: Product | undefined): string {
+  const text = hasMonthPrices(terms) && Number(price) ? String(Math.round(Number(price) * 10_000) / 10_000) : price;
+  if (!product?.index_priced || !text) return text;
+  return Number(text) < 0 ? `index ${text}` : `index +${text}`;
 }
 
 /** "10,000 MMBtu", or for volumes that vary "15,000 MMBtu/month on average". */

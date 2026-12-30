@@ -38,7 +38,7 @@ function api(port: number, settings: Record<string, string> = {}) {
       ORDER_ALLOW_SELF_FILL: "",
       AUTH_MODE: "header",
       // What the credit check values a market order at
-      CREDIT_REFERENCE_PRICES: "Henry Hub Natural Gas=3.5",
+      CREDIT_REFERENCE_PRICES: "Henry Hub Natural Gas=3.5;Henry Hub Physical Index=4",
       // Blank, so that a developer's own .env cannot point the tests at real systems
       CREDIT_OVERRIDE_APPROVALS: "",
       CREDIT_LIMIT_EXTENSIONS: "",

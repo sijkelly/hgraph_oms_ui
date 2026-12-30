@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { describeError } from "@/api/client";
-import { useChangePriceRequest, useQuotePrice } from "@/api/hooks";
+import { useChangePriceRequest, useProduct, useQuotePrice } from "@/api/hooks";
 import type { PriceRequest } from "@/api/types";
+import { priceName } from "@/components/orders/describeTerms";
 import Notice from "@/components/shared/Notice";
 import { dangerButton, inputClass, primaryButton } from "@/components/shared/styles";
 import { cn } from "@/lib/utils";
@@ -9,6 +10,7 @@ import { cn } from "@/lib/utils";
 /** A trader's answer: a price and how long it stands, or that there will not be one. */
 export default function AnswerPriceRequest({ request }: { request: PriceRequest }) {
   const quote = useQuotePrice(request.request_id);
+  const name = priceName(request.terms, useProduct(request.terms.instrument));
   const change = useChangePriceRequest(request.request_id);
   const [price, setPrice] = useState("");
   const [minutes, setMinutes] = useState("5");
@@ -32,10 +34,10 @@ export default function AnswerPriceRequest({ request }: { request: PriceRequest 
 
   return (
     <div className="space-y-4">
-      {request.terms.months.length > 0 && <p className="text-slate-600">Your price is for every month.</p>}
+      {request.terms.months.length > 0 && <p className="text-slate-600">Your {name} is for every month.</p>}
       <form onSubmit={handleQuote} aria-label="Give a price" className="flex flex-wrap items-end gap-3">
         <label className="text-xs font-medium text-slate-600">
-          {isQuoted ? "New" : "Your"} {request.terms.option_type ? "premium" : "price"}
+          {isQuoted ? "New" : "Your"} {name}
           <input
             type="text" // not a decimal keypad: phones' have no minus sign
             value={price}

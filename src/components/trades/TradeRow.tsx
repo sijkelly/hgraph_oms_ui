@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useProduct } from "@/api/hooks";
 import type { Order, Trade } from "@/api/types";
 import { optionText, orderPrice, orderQuantity } from "@/components/orders/describeTerms";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,7 @@ type Panel = "history" | "correct" | "cancel";
 
 export default function TradeRow({ trade, order, canChange, columns, onChanged }: TradeRowProps) {
   const [panel, setPanel] = useState<Panel | null>(null);
+  const product = useProduct(order?.instrument);
   const isChangeable = canChange && !!order && !trade.cancelled;
   // Someone else may have cancelled the trade while a form was open
   const shown = panel === "history" || isChangeable ? panel : null;
@@ -66,7 +68,7 @@ export default function TradeRow({ trade, order, canChange, columns, onChanged }
         <td className={cn("px-3 py-2.5 text-right font-mono whitespace-nowrap", struck)}>
           {order?.months.length ? orderQuantity(order, trade.quantity) : trade.quantity} {order?.unit}
         </td>
-        <td className={cn("px-3 py-2.5 text-right font-mono", struck)}>{order ? orderPrice(order, trade.price) : trade.price}</td>
+        <td className={cn("px-3 py-2.5 text-right font-mono whitespace-nowrap", struck)}>{order ? orderPrice(order, trade.price, product) : trade.price}</td>
         <td className="px-3 py-2.5">{order?.counterparty || "\u2014"}</td>
         <td className="px-3 py-2.5">{order?.delivery_period || "\u2014"}
           {!!order?.months.length && <span className="block text-xs text-slate-500">Varies by month</span>}

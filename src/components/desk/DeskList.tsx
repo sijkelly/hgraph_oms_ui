@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useProducts } from "@/api/hooks";
 import { optionText, orderPrice, orderQuantity } from "@/components/orders/describeTerms";
 import { cn } from "@/lib/utils";
 import { type DeskRow, VIEWS } from "./deskRows";
@@ -24,6 +25,7 @@ function countColor(name: string, count: number): string {
 /** Every order, draft and price request on the desk, in views with a count each. */
 export default function DeskList({ rows, selectedId, onSelect }: DeskListProps) {
   const [view, setView] = useState(VIEWS[0]);
+  const { data: products = [] } = useProducts();
   const shown = rows.filter(view.matches);
 
   return (
@@ -93,10 +95,10 @@ export default function DeskList({ rows, selectedId, onSelect }: DeskListProps) 
                   {row.terms.delivery_period}
                   {row.terms.months.length > 0 && <span className="block text-slate-500">Varies by month</span>}
                 </td>
-                <td className="px-2 py-2 text-right tabular-nums">{orderPrice(row.terms, row.terms.price) || row.terms.order_type}</td>
+                <td className="px-2 py-2 text-right whitespace-nowrap tabular-nums">{orderPrice(row.terms, row.terms.price, products.find((p) => p.instrument === row.terms.instrument)) || row.terms.order_type}</td>
                 <td className="px-2 py-2">
                   <div className="flex items-center gap-2 tabular-nums">
-                    <div aria-hidden="true" className="h-1.5 w-8 overflow-hidden rounded-full bg-slate-200">
+                    <div aria-hidden="true" className="hidden h-1.5 w-8 overflow-hidden rounded-full 2xl:block bg-slate-200">
                       <div className="h-full bg-blue-600" style={{ width: `${row.done}%` }} />
                     </div>
                     {row.done}%

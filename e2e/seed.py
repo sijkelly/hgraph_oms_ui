@@ -52,8 +52,22 @@ OPTIONS = (
         exercise_style="European",
     ),
 )
+# Delivered physically, at a fixed price and against an index
+PHYSICAL = tuple(
+    ProductSpec(
+        name=name,
+        pricing_instrument=priced,
+        commodity_reference="NATURAL GAS-HENRY HUB-GAS DAILY",
+        currency="USD",
+        price_unit="MMBtu",
+        asset="NaturalGas",
+        delivery_point="Henry Hub",
+        delivery_terms="Firm",
+    )
+    for name, priced in (("Henry Hub Physical", "physical"), ("Henry Hub Physical Index", "physical_index"))
+)
 with open(os.path.join(db_dir, "products.json"), "w", encoding="utf-8") as file:
-    products = [asdict(product) for product in (*DEFAULT_PRODUCTS, *OPTIONS)]
+    products = [asdict(product) for product in (*DEFAULT_PRODUCTS, *OPTIONS, *PHYSICAL)]
     json.dump([{name: value for name, value in product.items() if value} for product in products], file)
 
 party_db = os.path.join(db_dir, "party_data.db")
