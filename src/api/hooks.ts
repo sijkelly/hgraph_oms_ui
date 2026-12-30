@@ -10,6 +10,7 @@ import type {
   CreditRoom,
   CreditUtilization,
   DeskPositions,
+  DeskProfit,
   LegalEntity,
   TradingRelationship,
   Portfolio,
@@ -306,6 +307,15 @@ export function usePositionLimits() {
   });
 }
 
+/** What the desk has made or lost. The API only tells those who trade or do the accounts. */
+export function useProfit() {
+  return useQuery({
+    queryKey: ["positions", "profit"],
+    queryFn: () => get<DeskProfit>("/api/v1/positions/profit"),
+    refetchInterval: 5_000,
+  });
+}
+
 export function useOrderTrades(orderId: string) {
   return useQuery({
     queryKey: ["trades", orderId],
@@ -539,6 +549,16 @@ export function useSetRate() {
   return useMutation({
     mutationFn: ({ kind, name, value }: { kind: RateKind; name: string; value: number }) =>
       post<PlatformSettings>(`/api/v1/settings/${kind}`, { name, value }),
+    onSettled: () => void refresh(),
+  });
+}
+
+/** Set a product's price for one delivery month; null takes it away. */
+export function useSetMonthPrice() {
+  const refresh = useRefreshSettings();
+  return useMutation({
+    mutationFn: (price: { name: string; month: string; value: number | null }) =>
+      post<PlatformSettings>("/api/v1/settings/month-prices", price),
     onSettled: () => void refresh(),
   });
 }

@@ -164,6 +164,8 @@ hgraph_oms_ui/
     │   │   ├── OrderFills.tsx         # An order's fills, with a link to them on the Trades page
     │   │   ├── DeskPosition.tsx       # Position in lots: underlyings down, months across, for traders
     │   │   ├── DeskLimits.tsx         # Futures and listed options against exchange limits, for the whole firm if it reports
+    │   │   ├── DeskProfit.tsx         # Made or lost by product and month, at the prices set; not shown to Sales
+    │   │   ├── profitGrid.ts, Money.tsx # Profits -> the lines of that grid (pure); an amount, plus or minus
     │   │   ├── LimitCell.tsx, Net.tsx # A position with its limit; a figure in lots, plus or minus
     │   │   ├── positionGrid.ts        # Positions -> the lines and months of that grid (pure)
     │   │   ├── DeskStatus.tsx         # Status in colour: amber act, red problem, green done, grey under way
@@ -205,6 +207,7 @@ hgraph_oms_ui/
     │   ├── settings/                  # One section each; SettingsTable and Loaded are shared
     │   │   ├── StatusSection.tsx, PeopleSection.tsx, ProductsSection.tsx
     │   │   ├── PricesSection.tsx, RulesSection.tsx, ChangesSection.tsx
+    │   │   ├── MonthPrices.tsx, MonthPriceForm.tsx     # Prices for one delivery month, for profit and loss
     │   │   ├── ChangeRateForm.tsx, ChangeRoleForm.tsx  # For administrators
     │   │   └── roles.ts               # What a role allows, in words
     │   └── shared/
