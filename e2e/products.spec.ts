@@ -216,3 +216,48 @@ test("a typed option and strip are shown in the form for review", async ({ page 
   await expect(page.getByLabel("Strike")).toHaveCount(0);
   await expect(page.getByLabel("Volume for Mar 28")).toHaveValue("4000");
 });
+
+test("a physical deal shows where it is delivered, and an index-priced one its differential", async ({ page, request }) => {
+  await openAs(page, "admin", ORDER_FORM);
+  const fixed = await enterOrder(page, { ...GAS_ORDER, instrument: "Henry Hub Physical" });
+  await page.goto(ORDER_FORM);
+  await page.getByLabel("Instrument").fill("Henry Hub Physical Index");
+  await expect(page.getByText("Physical, delivered at Henry Hub, Firm")).toBeVisible();
+  await page.getByLabel("Differential to index").fill("-0.05");
+  const index = await enterOrder(page, { ...GAS_ORDER, instrument: "Henry Hub Physical Index", price: "" });
+  expect(await read(request, index)).toMatchObject({ price: "-0.05" });
+
+  await switchTo(page, "demo");
+  await row(page, fixed).click();
+  await expect(detail(page)).toContainText("Physical, delivered at Henry Hub, Firm");
+  await expect(detail(page)).toContainText("Limit3.45");
+  await expect(row(page, index)).toContainText("index -0.05");
+  await row(page, index).click();
+  await expect(detail(page)).toContainText("Limitindex -0.05");
+  await detail(page).getByRole("button", { name: "Accept Order" }).click();
+  await expect(detail(page).getByLabel("Fill differential")).toHaveValue("-0.05");
+  await detail(page).getByLabel("Fill differential").fill("-0.06");
+  await detail(page).getByRole("button", { name: "Record Fill" }).click();
+  await expectStatus(page, index, "Filled");
+  await expect(detail(page).getByRole("list", { name: "Fills" })).toContainText("10,000 at index -0.06");
+  await openTrades(page);
+  await expect(tradeRows(page, index)).toContainText("index -0.06");
+});
+
+test("a trader answers with a differential, and Sales orders at it", async ({ page }) => {
+  await openAs(page, "sales1", ORDER_FORM);
+  await fillTicket(page, { ...GAS_ORDER, instrument: "Henry Hub Physical Index", price: "" });
+  const form = page.getByRole("region", { name: "Ask for a price" });
+  await form.getByRole("button", { name: "Ask for a Price" }).click();
+  await expect(form.getByRole("status")).toContainText(/PRQ-\w+/);
+  const id = /PRQ-\w+/.exec(await form.getByRole("status").innerText())![0];
+  await switchTo(page, "demo");
+  await row(page, id).click();
+  await detail(page).getByLabel("Your differential").fill("0");
+  await detail(page).getByRole("button", { name: "Send Price" }).click();
+  await expectStatus(page, id, "Priced");
+  await switchTo(page, "sales1");
+  await row(page, id).click();
+  await detail(page).getByRole("button", { name: "Buy at index +0" }).click();
+  await expect(detail(page).getByRole("status")).toContainText(/ORD-\w+/);
+});

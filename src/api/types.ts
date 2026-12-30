@@ -207,6 +207,11 @@ export interface Product {
   /** The units an order for it can be in, the one it is priced in first */
   units: string[];
   kind: "swap" | "future" | "option" | "physical";
+  /** Where a physical product is delivered; empty for anything else */
+  delivery_point: string;
+  delivery_terms: string;
+  /** An order's price is then a differential to price_index, and can be zero or less */
+  index_priced: boolean;
   /** The exchange's code. Such a product trades in whole lots of one contract month; empty for anything else */
   contract_code: string;
   /** How much one lot is, in lot_unit; 0 if it is not traded in lots */

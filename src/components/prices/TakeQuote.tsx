@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { describeError } from "@/api/client";
-import { useChangePriceRequest, useOrderAtQuote } from "@/api/hooks";
+import { useChangePriceRequest, useOrderAtQuote, useProduct } from "@/api/hooks";
 import type { PriceRequest } from "@/api/types";
 import CreditLeft from "@/components/credit/CreditLeft";
+import { orderPrice } from "@/components/orders/describeTerms";
 import SubmittedNotice from "@/components/orders/SubmittedNotice";
 import Notice from "@/components/shared/Notice";
 import { dangerButton, primaryButton, secondaryButton } from "@/components/shared/styles";
@@ -10,6 +11,8 @@ import { dangerButton, primaryButton, secondaryButton } from "@/components/share
 /** Place the order at the trader's price, ask for another, or drop it. Only a person's click orders. */
 export default function TakeQuote({ request }: { request: PriceRequest }) {
   const order = useOrderAtQuote(request.request_id);
+  const product = useProduct(request.terms.instrument);
+  const show = (price: string) => orderPrice(request.terms, price, product);
   const change = useChangePriceRequest(request.request_id);
   // The price under the order button changes only on a click: a refresh must never swap it as someone presses
   const [seen, setSeen] = useState(request.price);
@@ -40,7 +43,7 @@ export default function TakeQuote({ request }: { request: PriceRequest }) {
       {isQuoted && !request.expired && <CreditLeft terms={terms} />}
       {isQuoted && !request.expired && hasChanged && (
         <Notice tone="warning">
-          The trader has changed the price from {seen} to {request.price}.{" "}
+          The trader has changed the price from {show(seen)} to {show(request.price)}.{" "}
           <button type="button" onClick={() => setSeen(request.price)} className="font-semibold underline">
             Use the new price
           </button>
@@ -50,7 +53,7 @@ export default function TakeQuote({ request }: { request: PriceRequest }) {
         <div className="flex flex-wrap gap-3">
           {isQuoted && !request.expired && !hasChanged && (
             <button type="button" onClick={handleOrder} disabled={busy} className={primaryButton}>
-              {order.isPending ? "Submitting..." : `${request.terms.side} at ${seen}`}
+              {order.isPending ? "Submitting..." : `${request.terms.side} at ${show(seen)}`}
             </button>
           )}
           {isQuoted && (

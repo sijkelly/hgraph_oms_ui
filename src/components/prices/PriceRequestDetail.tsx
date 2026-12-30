@@ -1,13 +1,16 @@
+import { useProduct } from "@/api/hooks";
 import type { PriceRequest } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { isTrader } from "@/auth/isTrader";
 import { canAnswer } from "@/components/desk/deskRows";
+import { orderPrice } from "@/components/orders/describeTerms";
 import AnswerPriceRequest from "./AnswerPriceRequest";
 import TakeQuote from "./TakeQuote";
 
 /** Where a price request stands, and what this user can do about it. The API makes the same checks. */
 export default function PriceRequestDetail({ request }: { request: PriceRequest }) {
   const { userId, entitlements } = useAuth();
+  const product = useProduct(request.terms.instrument);
   const isOpen = request.status === "Asked" || request.status === "Quoted";
   const canOrder =
     (entitlements?.allowed_actions.includes("place_order") ?? false) &&
@@ -21,7 +24,7 @@ export default function PriceRequestDetail({ request }: { request: PriceRequest 
       )}
       {request.status === "Quoted" && (
         <p className={request.expired ? "text-amber-800" : "text-slate-600"}>
-          {request.price} from {request.quoted_by}, {request.expired ? "expired at" : "good until"}{" "}
+          {orderPrice(request.terms, request.price, product)} from {request.quoted_by}, {request.expired ? "expired at" : "good until"}{" "}
           {new Date(request.valid_until).toLocaleTimeString()}
         </p>
       )}

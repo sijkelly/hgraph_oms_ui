@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { describeError, wasRefused } from "@/api/client";
-import { useFillOrder } from "@/api/hooks";
+import { useFillOrder, useProduct } from "@/api/hooks";
 import type { Order } from "@/api/types";
 import Notice from "@/components/shared/Notice";
 import { inputClass, primaryButton } from "@/components/shared/styles";
-import { hasMonthPrices, orderPrice } from "./describeTerms";
+import { hasMonthPrices, orderPrice, priceName } from "./describeTerms";
 import { remainingQuantity } from "./OrderFields";
 
 /** The API refuses a fill ID it has seen before: an earlier try did get through. */
@@ -20,6 +20,7 @@ function newFillId(): string {
 
 export default function FillForm({ order }: { order: Order }) {
   const fillOrder = useFillOrder();
+  const product = useProduct(order.instrument);
   // null: not edited, so show the default (what is left to fill, at the order's price)
   const [quantity, setQuantity] = useState<string | null>(null);
   const [price, setPrice] = useState<string | null>(null);
@@ -62,7 +63,7 @@ export default function FillForm({ order }: { order: Order }) {
       <h4 className="text-sm font-semibold text-slate-900">Record a fill</h4>
       {order.months.length > 0 && (
         <p className="text-sm text-slate-600">
-          A fill takes the same share of every month{hasMonthPrices(order) && `, at each month's own price (${orderPrice(order, order.price)} on average)`}.
+          A fill takes the same share of every month{hasMonthPrices(order) && `, at each month's own price (${orderPrice(order, order.price, product)} on average)`}.
         </p>
       )}
       <div className="flex flex-wrap items-end gap-3">
@@ -79,7 +80,7 @@ export default function FillForm({ order }: { order: Order }) {
         {/* With a price for each month, the API takes no other: the form sends their average */}
         {!hasMonthPrices(order) && (
           <label className="text-xs font-medium text-slate-600">
-            {order.option_type ? "Fill premium" : "Fill price"}
+            Fill {priceName(order, product)}
             <input
               type="text" // not a decimal keypad: phones' have no minus sign
               value={fill.price}

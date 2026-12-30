@@ -1,7 +1,7 @@
 import { useEntities, useProducts } from "@/api/hooks";
 import type { StripMonth } from "@/api/types";
 import { deliveryMonths } from "./deliveryMonths";
-import { hasMonthPrices } from "./describeTerms";
+import { deliveryText, hasMonthPrices } from "./describeTerms";
 import MonthsEditor from "./MonthsEditor";
 import type { OrderFormData } from "./OrderFields";
 import { SIDE_OPTIONS, ORDER_TYPE_OPTIONS, findProduct, unitOptions } from "./OrderFields";
@@ -150,6 +150,12 @@ export default function StructuredOrderForm({
             <option key={p.instrument} value={p.instrument}>{p.aliases.join(", ")}</option>
           ))}
         </datalist>
+        {product?.delivery_point && <p className="mt-1 text-xs text-slate-600">{deliveryText(product)}</p>}
+        {product?.index_priced && (
+          <p className="mt-1 text-xs text-slate-600">
+            Priced as a differential to {product.price_index}: above it, below it (-0.05) or 0.
+          </p>
+        )}
       </div>
 
       {isOption && (
@@ -227,11 +233,11 @@ export default function StructuredOrderForm({
       {/* Price */}
       <div>
         <label htmlFor="order-price" className="block text-xs font-medium text-slate-600 mb-1">
-          {isOption ? "Premium" : "Price"} <ConfidenceDot confidence={confidences?.price} />
+          {isOption ? "Premium" : product?.index_priced ? "Differential to index" : "Price"} <ConfidenceDot confidence={confidences?.price} />
         </label>
         <input
           type="text"
-          placeholder={isMarket ? "None: market order" : pricedByMonth ? "By month, below" : "3.45"}
+          placeholder={isMarket ? "None: market order" : pricedByMonth ? "By month, below" : product?.index_priced ? "-0.05" : "3.45"}
           disabled={(isMarket || pricedByMonth) && !data.price}
           id="order-price"
           value={data.price}

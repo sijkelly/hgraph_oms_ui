@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { describeError } from "@/api/client";
-import { useAmendOrder } from "@/api/hooks";
+import { useAmendOrder, useProduct } from "@/api/hooks";
 import type { Order } from "@/api/types";
+import { priceName } from "./describeTerms";
 import Notice from "@/components/shared/Notice";
 import { inputClass, primaryButton, secondaryButton } from "@/components/shared/styles";
 
@@ -12,6 +13,7 @@ interface AmendFormProps {
 
 export default function AmendForm({ order, onDone }: AmendFormProps) {
   const amendOrder = useAmendOrder();
+  const product = useProduct(order.instrument);
   const [quantity, setQuantity] = useState(order.quantity);
   const [price, setPrice] = useState(order.price);
 
@@ -46,7 +48,7 @@ export default function AmendForm({ order, onDone }: AmendFormProps) {
         )}
         {order.order_type !== "Market" && (
           <label className="text-xs font-medium text-slate-600">
-            {order.option_type ? "New premium" : "New price"}
+            New {priceName(order, product)}
             <input
               type="text" // not a decimal keypad: phones' have no minus sign
               value={price}
