@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { GAS_ORDER, getJson, openAs, propose } from "./helpers";
+import { fillTicket, GAS_ORDER, getJson, NO_LIMIT_COUNTERPARTY, openAs, propose } from "./helpers";
 
 async function enter(request: APIRequestContext, user: string, quantity: string): Promise<string> {
   const response = await request.post("/api/v1/orders", {
@@ -119,6 +119,39 @@ test("a trader sees the position in lots, by underlying and month", async ({ pag
   await openAs(page, "sales1", "/");
   await expect(page.getByRole("heading", { name: "Sales desk" })).toBeVisible();
   await expect(position).toHaveCount(0);
+});
+
+test("Sales sees the credit left while entering an order, and once it is entered", async ({ page, request }) => {
+  await openAs(page, "sales1", "/");
+  await page.getByRole("button", { name: "New order" }).click();
+  const credit = page.getByRole("region", { name: "Customer credit" });
+  await expect(credit).toHaveCount(0); // nothing to work out yet
+  await fillTicket(page, { ...GAS_ORDER, quantity: "11500" });
+  await expect(credit).toContainText("This order is worth$39,675");
+  await expect(credit).toContainText("Credit limit$50,000,000");
+  await expect(credit).toContainText("Credit left after it");
+
+  await page.getByLabel("Quantity").fill("20000000");
+  await expect(credit).toContainText("This order is worth$69,000,000");
+  await expect(credit).toContainText("Over the limit by");
+  await expect(credit.getByRole("status")).toContainText("There is not enough credit for this order");
+
+  await page.getByLabel("Counterparty").fill(NO_LIMIT_COUNTERPARTY);
+  await expect(credit.getByRole("status")).toContainText("No credit limit is set");
+
+  await page.getByRole("button", { name: "Close order form" }).click();
+  const id = await enter(request, "sales1", "11600");
+  await line(page, id).click();
+  await expect(panel(page)).toContainText("This order is worth$40,020");
+  const draft = await propose(request, { quantity: "11700" });
+  await line(page, draft).click();
+  await expect(panel(page)).toContainText("This order is worth$40,365");
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await openAs(page, "demo", "/");
+  await line(page, id).click();
+  await expect(panel(page)).toContainText("Buy 11,600 MMBtu");
+  await expect(credit).toHaveCount(0);
 });
 
 test("credit is shown to Sales and not to traders", async ({ page, request }) => {

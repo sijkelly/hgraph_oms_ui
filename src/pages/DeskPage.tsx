@@ -81,7 +81,8 @@ export default function DeskPage() {
 
       {!isTrader(entitlements) && (
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-slate-800">Credit room</h2>
+          <h2 className="text-lg font-semibold text-slate-800">Credit room</h2>
+          <p className="mb-3 text-sm text-slate-500">As the credit system last reported it, without open orders.</p>
           <CreditSummary
             utilizations={[...utilizations].sort((a, b) => b.utilization_percentage - a.utilization_percentage)}
           />

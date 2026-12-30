@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { describeError } from "@/api/client";
 import { useCreateOrder } from "@/api/hooks";
 import { EMPTY_ORDER, type OrderFormData, type ParsedOrder } from "./OrderFields";
+import CreditLeft from "@/components/credit/CreditLeft";
 import StructuredOrderForm from "./StructuredOrderForm";
 import SubmittedNotice from "./SubmittedNotice";
 import ChatPasteEntry from "./ChatPasteEntry";
@@ -101,6 +102,9 @@ export default function OrderTicket() {
               onChange={handleChange}
               confidences={parsed?.confidences}
             />
+            <div className="max-w-md">
+              <CreditLeft terms={formData} />
+            </div>
           </div>
         )}
         {mode === "paste" && <ChatPasteEntry onParsed={handleParsed} />}

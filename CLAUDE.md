@@ -148,6 +148,7 @@ hgraph_oms_ui/
     │   │   ├── CreditBlotter.tsx      # Perspective grid wrapper
     │   │   ├── CreditHold.tsx         # Why an order is on hold; approvals and limit extension
     │   │   ├── CreditDecisionForm.tsx # Reason + decision buttons
+    │   │   ├── CreditLeft.tsx         # What an order takes from credit and leaves; not shown to traders
     │   │   ├── CreditMessages.tsx     # Messages to credit and their delivery
     │   │   └── creditChoices.ts       # What a user can decide (the API checks the same rules)
     │   ├── desk/
@@ -208,6 +209,7 @@ hgraph_oms_ui/
     │   └── SettingsPage.tsx           # How the platform is set up, in plain words
     └── lib/                            # Utilities
         ├── utils.ts                   # cn(), formatCurrency(), formatPercent()
+        ├── useSettled.ts              # A value once it has stopped changing
         └── shortcuts.ts               # Keyboard shortcut handler (F2, F5, Esc)
 ```
 

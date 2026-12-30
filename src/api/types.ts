@@ -250,6 +250,21 @@ export interface Trade {
   delivery_updated_at: string;
 }
 
+/** What an order takes from its counterparty's credit. Amounts that cannot be worked out are null. */
+export interface CreditRoom {
+  counterparty: string;
+  /** What every amount is in: the limit's currency, or the product's if there is no limit */
+  currency: string;
+  limit: number | null;
+  /** Taken by our other orders and trades, and by what the credit system reports */
+  used: number | null;
+  order_value: number | null;
+  /** What is left with the order counted; below zero when it does not fit */
+  left: number | null;
+  /** Why the credit check would refuse the order; empty if it would not */
+  problem: string;
+}
+
 /** What the desk has traded in one product for one delivery month. */
 export interface Position {
   instrument: string;

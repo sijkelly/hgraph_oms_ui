@@ -7,6 +7,7 @@ import { get, post, patch } from "./client";
 import type {
   CreditLimit,
   CreditOptions,
+  CreditRoom,
   CreditUtilization,
   DeskPositions,
   LegalEntity,
@@ -155,7 +156,7 @@ function useRefreshOrders() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["orders", "trades", "positions", "proposals", "credit-options"].map((key) => qc.invalidateQueries({ queryKey: [key] })),
+      ["orders", "trades", "positions", "proposals", "credit-options", "credit-room"].map((key) => qc.invalidateQueries({ queryKey: [key] })),
     );
 }
 
@@ -245,6 +246,21 @@ export function useTrades() {
   return useQuery({
     queryKey: ["trades"],
     queryFn: () => get<Trade[]>("/api/v1/trades"),
+    refetchInterval: 5_000,
+  });
+}
+
+/** What an order takes from credit: one already entered if `orderId` is given, otherwise one with these terms. */
+export function useCreditRoom(terms: OrderRequest, orderId: string | undefined, enabled: boolean) {
+  const { instrument, side, quantity, unit, price, counterparty, delivery_period, order_type } = terms;
+  const params = new URLSearchParams({
+    instrument, side, quantity, unit, price, counterparty, delivery_period, order_type,
+  });
+  const path = orderId ? `orders/${encodeURIComponent(orderId)}` : `check?${params.toString()}`;
+  return useQuery({
+    queryKey: ["credit-room", path],
+    queryFn: () => get<CreditRoom>(`/api/v1/credit/${path}`),
+    enabled,
     refetchInterval: 5_000,
   });
 }
