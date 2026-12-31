@@ -1,16 +1,17 @@
 /**
  * Service worker for hgraph OMS PWA.
  *
- * Strategy: Network-first for API calls, cache-first for static assets.
- * Read-only views work offline; API calls fail gracefully.
+ * Strategy: the page comes from the network and from the cache only when offline, so that a fix reaches people the
+ * next time they open the app. Built files have a hash in their name, so those come from the cache first.
+ * API calls are left alone, and so is the sign-in callback: its address holds a one-time code.
  */
 
-const CACHE_NAME = "oms-v1";
-const STATIC_ASSETS = ["/", "/index.html"];
+const CACHE_NAME = "oms-v2";
+const PAGE = "/";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)),
+    caches.open(CACHE_NAME).then((cache) => cache.add(PAGE)),
   );
   self.skipWaiting();
 });
@@ -32,6 +33,15 @@ self.addEventListener("fetch", (event) => {
 
   // Skip non-GET and API/WebSocket requests
   if (request.method !== "GET" || url.pathname.startsWith("/api") || url.pathname.startsWith("/ws")) {
+    return;
+  }
+
+  if (request.mode === "navigate") {
+    event.respondWith(fetch(request).catch(() => caches.match(PAGE).then((page) => page ?? Response.error())));
+    return;
+  }
+
+  if (!url.pathname.startsWith("/assets/")) {
     return;
   }
 

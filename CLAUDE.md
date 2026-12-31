@@ -29,7 +29,10 @@ repo (`hgraph_api` package) and serves REST + WebSocket endpoints on port 8000.
 7. **A person confirms an AI agent's proposal.** Never confirm or submit one automatically.
 8. **No ETRM is hard-wired.** Customers use different ones (OpenLink, Allegro, Symphony...), so screens and code say
    "the ETRM" and never a product's name.
-9. **Type-check, lint, build and browser tests must all pass** — CI (`.github/workflows/ci.yml`) runs them on
+9. **Nothing is shown without signing in.** Every page goes inside `AuthGate`; only `/auth/callback` is outside it, and
+   `e2e/signed-out.spec.ts` checks that. The `dev` mode picks a demo account and is for your own computer only: a
+   build uses company sign-in unless told otherwise, and an API without sign-in answers only its own computer.
+10. **Type-check, lint, build and browser tests must all pass** — CI (`.github/workflows/ci.yml`) runs them on
    every pull request.
 
 ---
@@ -257,9 +260,9 @@ This is configured in `vite.config.ts`; set `API_PROXY_TARGET` to proxy to anoth
 
 Set with `VITE_AUTH_MODE` (see `.env.example`); it must match the backend's `AUTH_MODE`.
 
-- **`dev`** (default; backend `AUTH_MODE=header`) — pick a demo account. The user ID is sent as `X-User-Id`
+- **`dev`** (the dev server's default; backend `AUTH_MODE=header`) — pick a demo account. The user ID is sent as `X-User-Id`
   and remembered in `localStorage`.
-- **`sso`** (backend `AUTH_MODE=oidc`) — OpenID Connect authorization-code flow with PKCE. Set
+- **`sso`** (a build's default; backend `AUTH_MODE=oidc`) — OpenID Connect authorization-code flow with PKCE. Set
   `VITE_OIDC_ISSUER` (same value as the backend's `OIDC_ISSUER`) and `VITE_OIDC_CLIENT_ID`, and register the
   app at the provider as a public (SPA) client with redirect URI `<origin>/auth/callback`. The access token
   is sent as a bearer token on API calls and as the subprotocol pair `["bearer", token]` on WebSockets, and

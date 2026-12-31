@@ -133,8 +133,8 @@ export async function propose(
   return ((await response.json()) as { proposal_id: string }).proposal_id;
 }
 
-export async function getJson<T>(request: APIRequestContext, path: string): Promise<T> {
-  const response = await request.get(path, { headers: { "X-User-Id": "demo" } });
+export async function getJson<T>(request: APIRequestContext, path: string, userId = "demo"): Promise<T> {
+  const response = await request.get(path, { headers: { "X-User-Id": userId } });
   expect(response.ok()).toBe(true);
   return (await response.json()) as T;
 }
