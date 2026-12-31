@@ -16,7 +16,6 @@ import DeskLimits from "@/components/desk/DeskLimits";
 import DeskList from "@/components/desk/DeskList";
 import DeskPanel from "@/components/desk/DeskPanel";
 import DeskPosition from "@/components/desk/DeskPosition";
-import DeskProfit from "@/components/desk/DeskProfit";
 import { deskRows } from "@/components/desk/deskRows";
 import OrderTicket from "@/components/orders/OrderTicket";
 import Notice from "@/components/shared/Notice";
@@ -104,7 +103,6 @@ export default function DeskPage() {
       </div>
 
       {!entersOnly && <DeskPosition />}
-      {(may("execute_trade") || may("view_financials")) && <DeskProfit />}
       {!entersOnly && <DeskLimits />}
 
       {!isTrader(entitlements) && (
