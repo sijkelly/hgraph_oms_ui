@@ -15,7 +15,7 @@ function ExtensionRequest({ extension }: { extension: CreditExtension }) {
         <span>
           Raise the limit from{" "}
           {current_limit === null ? "none" : formatCurrency(current_limit, currency)} to{" "}
-          <strong>{formatCurrency(requested_limit, currency)}</strong>, for an order worth{" "}
+          <strong>{requested_limit === null ? "a higher one" : formatCurrency(requested_limit, currency)}</strong>, for an order worth{" "}
           {formatCurrency(order_value, currency)}
         </span>
         <StatusBadge status={extension.status} />

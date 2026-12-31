@@ -109,7 +109,8 @@ export interface CreditApproval {
 
 /** A request to raise the counterparty's limit so that an order fits, and what credit decided. */
 export interface CreditExtension {
-  requested_limit: number;
+  /** Null, like the current limit, for a trader: they are not shown credit */
+  requested_limit: number | null;
   current_limit: number | null;
   currency: string;
   order_value: number;

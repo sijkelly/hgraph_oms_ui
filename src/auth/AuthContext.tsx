@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback, useEffect, useLayoutEffect, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useUserEntitlements } from "@/api/hooks";
 import { ApiError, ensureFreshToken, setAuthHeaders, setTokenRenewal, setUnauthorizedHandler } from "@/api/client";
 import { creditWs } from "@/api/websocket";
@@ -108,13 +109,16 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<StoredSession>(loadSession);
 
+  const queryClient = useQueryClient();
+
   const { data: entitlements, isLoading, error } = useUserEntitlements(session.userId);
 
   const applySession = useCallback((next: StoredSession) => {
     setAuthHeaders(next.userId, next.token);
     creditWs.disconnect(); // reconnects with the new credentials when next used
+    queryClient.clear(); // what the last person was shown may not be for the next one
     setSession(next);
-  }, []);
+  }, [queryClient]);
 
   const signIn = useCallback(
     (opts: SignInOptions) => {
