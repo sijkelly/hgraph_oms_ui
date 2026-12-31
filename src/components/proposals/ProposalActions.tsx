@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { describeError } from "@/api/client";
 import { useConfirmProposal, useDismissProposal } from "@/api/hooks";
-import type { OrderProposal } from "@/api/types";
+import type { OrderProposal, OrderRequest } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
+import { isComplete } from "@/components/orders/describeTerms";
 import SubmittedNotice from "@/components/orders/SubmittedNotice";
 import Notice from "@/components/shared/Notice";
-import { dangerButton, inputClass, primaryButton } from "@/components/shared/styles";
+import { dangerButton, inputClass, primaryButton, secondaryButton } from "@/components/shared/styles";
 
 /** Why this user may not decide the proposal, or "" if they may. The API makes the same checks. */
 function useCannotDecide(proposal: OrderProposal): { confirm: string; dismiss: string } {
@@ -20,8 +21,16 @@ function useCannotDecide(proposal: OrderProposal): { confirm: string; dismiss: s
   return { confirm: "", dismiss: "" };
 }
 
-/** Confirm or dismiss a proposal, or see what was decided. Only a person's click places the order. */
-export default function ProposalActions({ proposal }: { proposal: OrderProposal }) {
+interface ProposalActionsProps {
+  proposal: OrderProposal;
+  /** The terms to order instead of the ones proposed, while the user is changing them */
+  changed: OrderRequest | null;
+  onChange: () => void;
+  onUndo: () => void;
+}
+
+/** Confirm, change or dismiss a proposal, or see what was decided. Only a person's click places the order. */
+export default function ProposalActions({ proposal, changed, onChange, onUndo }: ProposalActionsProps) {
   const confirmProposal = useConfirmProposal();
   const dismissProposal = useDismissProposal();
   const [reason, setReason] = useState("");
@@ -33,7 +42,7 @@ export default function ProposalActions({ proposal }: { proposal: OrderProposal 
 
   function confirm() {
     dismissProposal.reset();
-    confirmProposal.mutate(proposal.proposal_id);
+    confirmProposal.mutate({ proposalId: proposal.proposal_id, order: changed ?? undefined });
   }
 
   function dismiss() {
@@ -48,9 +57,14 @@ export default function ProposalActions({ proposal }: { proposal: OrderProposal 
           {cannot.confirm && <p className="text-slate-600">{cannot.confirm}</p>}
           <div className="flex flex-wrap items-end gap-3">
             {!cannot.confirm && (
-              <button onClick={confirm} disabled={busy} className={primaryButton}>
-                {confirmProposal.isPending ? "Submitting..." : "Confirm and Submit Order"}
-              </button>
+              <>
+                <button onClick={confirm} disabled={busy || (!!changed && !isComplete(changed))} className={primaryButton}>
+                  {confirmProposal.isPending ? "Submitting..." : "Confirm and Submit Order"}
+                </button>
+                <button onClick={changed ? onUndo : onChange} disabled={busy} className={secondaryButton}>
+                  {changed ? "Back to the Draft" : "Change Terms"}
+                </button>
+              </>
             )}
             {!cannot.dismiss && (
               <>

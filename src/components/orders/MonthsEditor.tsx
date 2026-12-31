@@ -11,7 +11,7 @@ interface MonthsEditorProps {
   onChange: (months: StripMonth[]) => void;
 }
 
-/** Type a volume for each month of a strip, and a price too if they differ. */
+/** Type a volume for each month of a strip, and a price too if they differ. Its columns follow the width of the form it is in. */
 export default function MonthsEditor({ months, unit, hasPrices, onChange }: MonthsEditorProps) {
   function set(changed: string, field: "quantity" | "price", value: string) {
     onChange(months.map((month) => (month.month === changed ? { ...month, [field]: value } : month)));
@@ -23,17 +23,17 @@ export default function MonthsEditor({ months, unit, hasPrices, onChange }: Mont
         Each month: volume{unit && ` in ${unit}`}
         {hasPrices && ", and price if they differ. Leave every price empty to use one for them all"}.
       </legend>
-      <div className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-1 @lg:grid-cols-2 @3xl:grid-cols-3">
         {months.map(({ month, quantity, price }) => (
           <div key={month} className="flex items-center gap-2 text-sm">
-            <span className="w-14">{formatMonth(month)}</span>
+            <span className="w-14 shrink-0">{formatMonth(month)}</span>
             <input
               type="text"
               aria-label={`Volume for ${formatMonth(month)}`}
               placeholder="Volume"
               value={quantity}
               onChange={(e) => set(month, "quantity", e.target.value)}
-              className={cn(inputClass, "mt-0 w-28")}
+              className={cn(inputClass, "mt-0 w-28 min-w-0")}
             />
             {hasPrices && (
               <input
@@ -42,7 +42,7 @@ export default function MonthsEditor({ months, unit, hasPrices, onChange }: Mont
                 placeholder="Price"
                 value={price}
                 onChange={(e) => set(month, "price", e.target.value)}
-                className={cn(inputClass, "mt-0 w-24")}
+                className={cn(inputClass, "mt-0 w-24 min-w-0")}
               />
             )}
           </div>

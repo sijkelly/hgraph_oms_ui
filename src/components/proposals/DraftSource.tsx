@@ -1,6 +1,8 @@
 import type { OrderProposal } from "@/api/types";
+import ChangedTerms from "./ChangedTerms";
+import { termChanges } from "./termChanges";
 
-/** What a draft was read from: the original message, and how its drafter understood it. */
+/** What a draft was read from: the original message, how its drafter understood it, and what a person then changed. */
 export default function DraftSource({ proposal }: { proposal: OrderProposal }) {
   return (
     <div className="space-y-2 text-sm">
@@ -11,6 +13,12 @@ export default function DraftSource({ proposal }: { proposal: OrderProposal }) {
         <p className="text-amber-800">None was supplied, so there is nothing to check these terms against.</p>
       )}
       {proposal.rationale && <p className="whitespace-pre-wrap text-slate-600">{proposal.rationale}</p>}
+      {proposal.confirmed_order && (
+        <ChangedTerms
+          heading={`Changed by ${proposal.decided_by} when confirming`}
+          changes={termChanges(proposal.order, proposal.confirmed_order)}
+        />
+      )}
     </div>
   );
 }

@@ -252,7 +252,10 @@ export type ProposalStatus = "Proposed" | "Confirmed" | "Dismissed";
 export interface OrderProposal {
   proposal_id: string;
   status: ProposalStatus;
+  /** As it was drafted, whatever was then changed */
   order: OrderRequest;
+  /** What was ordered, if whoever confirmed it changed the terms */
+  confirmed_order: OrderRequest | null;
   proposed_by: string;
   source_text: string;
   rationale: string;
