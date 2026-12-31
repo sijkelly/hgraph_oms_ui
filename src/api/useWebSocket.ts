@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { creditWs, type WebSocketManager } from "./websocket";
 
+/** The last data sent, or `null` while there is no connection to keep it up to date. */
 export function useCreditWebSocket<T>(type: string): T | null {
   const [data, setData] = useState<T | null>(null);
 

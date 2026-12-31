@@ -5,14 +5,15 @@ import type { CreditLimit, CreditUtilization } from "@/api/types";
 import CreditSummary from "@/components/credit/CreditSummary";
 import CreditLimitsTable from "@/components/credit/CreditLimitsTable";
 import Card from "@/components/shared/Card";
+import Notice from "@/components/shared/Notice";
 import { Wifi, WifiOff } from "lucide-react";
 
 export default function CreditPage() {
   const [counterparty, setCounterparty] = useState("");
-  const { data: limits, isLoading: limitsLoading } = useCreditLimits(
+  const { data: limits, isLoading: limitsLoading, error: limitsError } = useCreditLimits(
     counterparty || undefined,
   );
-  const { data: utilizations, isLoading: utilLoading } = useCreditUtilizations();
+  const { data: utilizations, isLoading: utilLoading, error: utilError } = useCreditUtilizations();
 
   // Live WebSocket updates — overrides REST data when available
   const wsLimits = useCreditWebSocket<CreditLimit[]>("credit.limits");
@@ -21,6 +22,8 @@ export default function CreditPage() {
   const liveLimits = wsLimits ?? limits ?? [];
   const liveUtilizations = wsUtilizations ?? utilizations ?? [];
   const wsConnected = wsLimits !== null || wsUtilizations !== null;
+
+  const error = (wsLimits ? null : limitsError) ?? (wsUtilizations ? null : utilError);
 
   // Apply counterparty filter to live data
   const filteredLimits = counterparty
@@ -58,6 +61,8 @@ export default function CreditPage() {
           />
         </div>
       </div>
+
+      {error && <Notice tone="error">Credit could not be refreshed: {error.message}</Notice>}
 
       {/* Utilization summary cards */}
       <section>

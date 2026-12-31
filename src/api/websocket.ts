@@ -4,6 +4,7 @@
 
 import { ensureFreshToken, getAuthToken } from "./client";
 
+/** Given each message's data, and `null` once the connection is gone and what was sent can be out of date. */
 export type MessageHandler = (data: unknown) => void;
 
 export class WebSocketManager {
@@ -56,6 +57,7 @@ export class WebSocketManager {
 
     this.ws.onclose = () => {
       this.ws = null;
+      this.forget();
       this.scheduleReconnect();
     };
 
@@ -74,6 +76,7 @@ export class WebSocketManager {
       this.ws.onclose = null;
       this.ws.close();
       this.ws = null;
+      this.forget();
     }
   }
 
@@ -86,6 +89,12 @@ export class WebSocketManager {
     return () => {
       this.handlers.get(type)?.delete(handler);
     };
+  }
+
+  private forget(): void {
+    for (const listeners of this.handlers.values()) {
+      for (const handler of listeners) handler(null);
+    }
   }
 
   private scheduleReconnect(): void {
