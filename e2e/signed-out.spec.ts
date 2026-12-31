@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { COUNTERPARTY, openAs, switchTo } from "./helpers";
 
 // Read from the app itself, so that a new page is checked without anybody having to remember
 const paths = [...readFileSync("src/App.tsx", "utf8").matchAll(/<Route\s[^>]*?path="([^"]+)"/g)].map((found) => found[1]);
@@ -18,4 +19,13 @@ test("no page shows anything, or asks the API for anything, before somebody sign
     await expect(page.getByRole("navigation"), `/${path}`).toHaveCount(0);
   }
   expect(asked).toEqual([]);
+});
+
+test("the next person at the same computer is not shown what the last one saw", async ({ page }) => {
+  await openAs(page, "sales1", "/parties");
+  await expect(page.getByText(COUNTERPARTY).first()).toBeVisible();
+  await page.route("**/api/v1/parties**", () => {}); // from here on the API does not answer
+  await switchTo(page, "demo");
+  await expect(page.getByRole("navigation")).toBeVisible();
+  await expect(page.getByText(COUNTERPARTY)).toHaveCount(0);
 });
