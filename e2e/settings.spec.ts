@@ -135,7 +135,7 @@ test("an administrator adds someone, changes their role and takes it away", asyn
   await change.getByLabel("New role").selectOption("Sales");
   await change.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toContainText("new-person now has the role Sales");
-  expect(await getJson(request, "/api/v1/entitlements/new-person")).toMatchObject({ role: "Sales" });
+  expect(await getJson(request, "/api/v1/entitlements/new-person", "admin")).toMatchObject({ role: "Sales" });
 
   await page.getByRole("button", { name: "Change new-person" }).click();
   await change.getByLabel("New role").selectOption("No access at all");

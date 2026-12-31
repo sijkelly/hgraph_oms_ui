@@ -12,7 +12,8 @@ import { endProviderSession, renewLogin, SignInRefused } from "./oidc";
  * - "sso"  — OpenID Connect sign-in (see ./oidc.ts). The callback route exchanges the
  *            provider's code for an access token and asks the API who the user is.
  *
- * Set via VITE_AUTH_MODE env var. Defaults to "dev".
+ * Set via VITE_AUTH_MODE env var. Without it the dev server uses "dev" and a build uses "sso", so that nobody is
+ * given an app without sign-in because a setting was forgotten.
  */
 export type AuthMode = "dev" | "sso";
 
@@ -48,7 +49,7 @@ export interface AuthState {
   isAuthenticated: boolean;
 }
 
-const AUTH_MODE = (import.meta.env.VITE_AUTH_MODE ?? "dev") as AuthMode;
+const AUTH_MODE = (import.meta.env.VITE_AUTH_MODE || (import.meta.env.DEV ? "dev" : "sso")) as AuthMode;
 
 const SESSION_KEY = "oms_session";
 
