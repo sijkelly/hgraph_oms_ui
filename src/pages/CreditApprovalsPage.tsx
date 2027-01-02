@@ -49,7 +49,7 @@ export default function CreditApprovalsPage() {
                 <dl className="mb-4 grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
                   <Field label="Counterparty" value={order.counterparty} />
                   <Field label="Price" value={order.price || order.order_type} />
-                  <Field label="Delivery Period" value={order.delivery_period} />
+                  <Field label="Tenor" value={order.delivery_period} />
                   <Field label="Entered By" value={order.created_by} />
                   <Field label="Entered" value={new Date(order.created_at).toLocaleString()} />
                 </dl>

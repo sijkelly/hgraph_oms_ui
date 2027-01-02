@@ -67,6 +67,9 @@ export function toParsedOrder(parsed: NLPParseResponse): ParsedOrder {
       confidences[field] = entry.confidence;
     }
   }
+  // Two words for the same thing
+  data.portfolio ||= data.book;
+  data.book = "";
   return { data, confidences, warnings: parsed.warnings ?? [], notes: parsed.notes ?? "" };
 }
 

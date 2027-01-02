@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { describeError } from "@/api/client";
-import { useConfirmProposal, useDismissProposal } from "@/api/hooks";
+import { useConfirmProposal, useDismissProposal, useProduct } from "@/api/hooks";
 import type { OrderProposal, OrderRequest } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
-import { isComplete } from "@/components/orders/describeTerms";
+import { fieldNames, missingFields } from "@/components/orders/describeTerms";
 import SubmittedNotice from "@/components/orders/SubmittedNotice";
 import Notice from "@/components/shared/Notice";
 import { dangerButton, inputClass, primaryButton, secondaryButton } from "@/components/shared/styles";
@@ -37,6 +37,8 @@ export default function ProposalActions({ proposal, changed, onChange, onUndo }:
   const cannot = useCannotDecide(proposal);
 
   const isOpen = proposal.status === "Proposed";
+  const isOption = useProduct(changed?.instrument ?? "")?.kind === "option";
+  const missing = changed ? missingFields(changed, isOption) : [];
   const busy = confirmProposal.isPending || dismissProposal.isPending;
   const failure = confirmProposal.error ?? dismissProposal.error;
 
@@ -58,12 +60,15 @@ export default function ProposalActions({ proposal, changed, onChange, onUndo }:
           <div className="flex flex-wrap items-end gap-3">
             {!cannot.confirm && (
               <>
-                <button onClick={confirm} disabled={busy || (!!changed && !isComplete(changed))} className={primaryButton}>
+                <button onClick={confirm} disabled={busy || missing.length > 0} className={primaryButton}>
                   {confirmProposal.isPending ? "Submitting..." : "Confirm and Submit Order"}
                 </button>
                 <button onClick={changed ? onUndo : onChange} disabled={busy} className={secondaryButton}>
                   {changed ? "Back to the Draft" : "Change Terms"}
                 </button>
+                {changed && missing.length > 0 && (
+                  <span className="text-xs text-slate-500">Still needed: {fieldNames(missing, changed)}.</span>
+                )}
               </>
             )}
             {!cannot.dismiss && (

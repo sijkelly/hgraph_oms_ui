@@ -12,6 +12,7 @@ import {
   row,
   switchTo,
   tradeRows,
+  unbookableOrder,
   workingOrder,
 } from "./helpers";
 
@@ -30,7 +31,7 @@ test("a trade can be corrected, and its history shows who changed what and why",
   const form = page.getByRole("form", { name: "Correct trade" });
   await expect(form.getByLabel("Corrected portfolio")).toHaveValue("GAS-TRADING");
   await form.getByLabel("Corrected quantity").fill("6000");
-  await form.getByLabel("Corrected book").fill("GAS-BOOK-2");
+  await form.getByLabel("Corrected portfolio").fill("GAS-BOOK-2");
   await expect(form.getByRole("button", { name: "Save Correction" })).toBeDisabled(); // no reason yet
   await form.getByLabel("Reason").fill("Filled 6,000, not 10,000");
   await form.getByRole("button", { name: "Save Correction" }).click();
@@ -43,7 +44,7 @@ test("a trade can be corrected, and its history shows who changed what and why",
   const versions = page.getByRole("table", { name: /History of/ }).getByRole("row");
   await expect(versions.nth(1)).toContainText("Filled");
   await expect(versions.nth(1)).toContainText("10000");
-  await expect(versions.nth(1)).toContainText("GAS-BOOK-1");
+  await expect(versions.nth(1)).toContainText("GAS-TRADING");
   await expect(versions.nth(2)).toContainText("Corrected");
   await expect(versions.nth(2)).toContainText("6000");
   await expect(versions.nth(2)).toContainText("GAS-BOOK-2");
@@ -93,8 +94,10 @@ test("a correction the API refuses shows why, and keeps what was typed", async (
   await expect(form.getByLabel("Reason")).toHaveValue("Typing error");
 });
 
-test("a trade cancelled before it was booked is shown as not needed", async ({ page }) => {
-  const id = await filledOrder(page, { ...GAS_ORDER, delivery_period: "next winter" });
+test("a trade cancelled before it was booked is shown as not needed", async ({ page, request }) => {
+  const id = await unbookableOrder(page, request);
+  await detail(page).getByRole("button", { name: "Record Fill" }).click();
+  await expectStatus(page, id, "Filled");
   await openTrades(page);
   await expect(tradeRows(page, id)).toContainText("Failed");
   await page.getByRole("button", { name: "Cancel trade" }).click();
@@ -145,18 +148,18 @@ test("orders can be entered, amended and filled below zero and at zero", async (
 test("the form offers the desk's products, the units each can be in, and the size of a lot", async ({ page }) => {
   await openAs(page, "admin", ORDER_FORM);
   const units = page.getByLabel("Unit").getByRole("option");
-  await expect(page.locator("datalist[id$=products] option")).toHaveCount(9);
-  await page.getByLabel("Instrument").fill("PJM Western Hub Power");
+  await expect(page.getByLabel("Product").getByRole("option")).toHaveCount(11); // ten, and "Select..."
+  await page.getByLabel("Product").selectOption("PJM Western Hub Power");
   await expect(units).toHaveText(["Select...", "MWh", "MWh/day", "MWh/month", "MW"]);
   await page.getByLabel("Unit").selectOption("MW");
 
-  // Another of the product's names; it cannot be in MW, so the unit has to be chosen again
-  await page.getByLabel("Instrument").fill("hh");
+  // It cannot be in MW, so the unit has to be chosen again
+  await page.getByLabel("Product").selectOption("Henry Hub Natural Gas");
   await expect(page.getByLabel("Unit")).toHaveValue("");
   await page.getByLabel("Unit").selectOption("lots");
   await expect(page.getByText("1 lot is 10,000 MMBtu/month")).toBeVisible();
 
-  const id = await enterOrder(page, { ...GAS_ORDER, instrument: "HH", unit: "lots", quantity: "3" });
+  const id = await enterOrder(page, { ...GAS_ORDER, unit: "lots", quantity: "3" });
   await expect(row(page, id)).toContainText("Henry Hub Natural Gas");
   await expect(row(page, id)).toContainText("3 lots");
 });

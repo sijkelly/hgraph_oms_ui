@@ -67,7 +67,7 @@ test("Sales is alerted to each price, and to a refusal, without losing the order
   const { request_id } = await call(request, "sales1", "post", "price-requests", { ...terms, quantity: "12201" });
   const declined = await call(request, "sales1", "post", "price-requests", { ...terms, quantity: "12202" });
   await openAs(page, "sales1", ORDER_FORM);
-  await page.getByLabel("Instrument").fill("WTI Crude Oil");
+  await page.getByLabel("Product").selectOption("WTI Crude Oil");
   await page.waitForTimeout(1_500);
 
   const quote = { price: "3.5", valid_minutes: 5 };
@@ -82,7 +82,7 @@ test("Sales is alerted to each price, and to a refusal, without losing the order
   await expect(alerts(page)).toContainText("Declined", NEWS);
   await alerts(page).getByRole("button", { name: /^Declined/ }).click();
   await expect(detail(page)).toContainText("No market");
-  await expect(page.getByLabel("Instrument")).toHaveValue("WTI Crude Oil");
+  await expect(page.getByLabel("Product")).toHaveValue("WTI Crude Oil");
 });
 
 test("nobody is alerted to what they did themselves", async ({ page, request }) => {

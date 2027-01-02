@@ -18,7 +18,7 @@ const NAMES = {
   price: "Price",
   order_type: "Order type",
   counterparty: "Customer",
-  delivery_period: "Delivery",
+  delivery_period: "Tenor",
   portfolio: "Portfolio",
   book: "Book",
 } as const;

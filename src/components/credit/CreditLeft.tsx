@@ -2,7 +2,7 @@ import { useCreditRoom } from "@/api/hooks";
 import type { CreditRoom, OrderRequest } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { isTrader } from "@/auth/isTrader";
-import { hasMonthPrices, hasQuantity } from "@/components/orders/describeTerms";
+import { missingFields } from "@/components/orders/describeTerms";
 import Notice from "@/components/shared/Notice";
 import { cn, formatCurrency } from "@/lib/utils";
 import { useSettled } from "@/lib/useSettled";
@@ -62,14 +62,7 @@ function Figures({ room, isOption, hideProblem }: { room: CreditRoom; isOption: 
 export default function CreditLeft({ terms, orderId, hideProblem = false }: CreditLeftProps) {
   const { entitlements } = useAuth();
   const settled = useSettled(terms);
-  const isComplete = !!(
-    settled.instrument &&
-    settled.side &&
-    hasQuantity(settled) &&
-    settled.unit &&
-    settled.counterparty &&
-    (settled.price || hasMonthPrices(settled) || settled.order_type === "Market")
-  );
+  const isComplete = missingFields(settled, false).length === 0;
   const { data, error } = useCreditRoom(settled, orderId, !isTrader(entitlements) && (!!orderId || isComplete));
 
   if (isTrader(entitlements) || (!orderId && !isComplete)) return null;
