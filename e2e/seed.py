@@ -64,6 +64,18 @@ FUTURE = ProductSpec(
     lot_unit="MMBtu/month",
     position_limits=(("single_month", 100.0), ("all_months", 150.0)),
 )
+# One index against another
+BASIS = ProductSpec(
+    name="Waha Basis",
+    pricing_instrument="basis_swap",
+    commodity_reference="NATURAL GAS-WAHA-INSIDE FERC",
+    basis_reference="NATURAL GAS-HENRY HUB-NYMEX",
+    currency="USD",
+    price_unit="MMBtu",
+    asset="NaturalGas",
+    lot_size=10_000.0,
+    lot_unit="MMBtu/month",
+)
 # Delivered physically, at a fixed price and against an index
 PHYSICAL = tuple(
     ProductSpec(
@@ -79,7 +91,7 @@ PHYSICAL = tuple(
     for name, priced in (("Henry Hub Physical", "physical"), ("Henry Hub Physical Index", "physical_index"))
 )
 with open(os.path.join(db_dir, "products.json"), "w", encoding="utf-8") as file:
-    products = [product_row(product) for product in (*DEFAULT_PRODUCTS, *OPTIONS, FUTURE, *PHYSICAL)]
+    products = [product_row(product) for product in (*DEFAULT_PRODUCTS, *OPTIONS, FUTURE, BASIS, *PHYSICAL)]
     json.dump([{name: value for name, value in product.items() if value} for product in products], file)
 
 party_db = os.path.join(db_dir, "party_data.db")

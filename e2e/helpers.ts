@@ -14,7 +14,6 @@ export const GAS_ORDER = {
   delivery_period: "January 2028",
   order_type: "Limit",
   portfolio: "GAS-TRADING",
-  book: "GAS-BOOK-1",
 };
 export type OrderTerms = typeof GAS_ORDER;
 
@@ -45,17 +44,25 @@ export async function switchTo(page: Page, user: string) {
   await signIn(page, user);
 }
 
+/** Choose a month ("January 2028") or a quarter ("Q1 2028"). */
+export async function chooseTenor(page: Page, period: string) {
+  const isQuarter = period.startsWith("Q");
+  await page.getByLabel("Tenor", { exact: true }).selectOption(isQuarter ? "Quarter" : "Single month");
+  const [name, year] = period.split(" ");
+  const label = isQuarter ? period : `${name.slice(0, 3)} ${year}`;
+  await page.getByLabel(isQuarter ? "Tenor quarter" : "Tenor month").selectOption({ label });
+}
+
 export async function fillTicket(page: Page, terms: OrderTerms) {
   await page.getByLabel("Side").selectOption(terms.side);
-  await page.getByLabel("Instrument").fill(terms.instrument);
+  await page.getByLabel("Product").selectOption(terms.instrument);
   await page.getByLabel("Quantity").fill(terms.quantity);
   await page.getByLabel("Unit").selectOption(terms.unit);
   await page.getByLabel("Order Type").selectOption(terms.order_type);
   if (terms.price) await page.getByLabel("Price", { exact: true }).fill(terms.price);
   await page.getByLabel("Counterparty").fill(terms.counterparty);
-  await page.getByLabel("Delivery Period").fill(terms.delivery_period);
+  await chooseTenor(page, terms.delivery_period);
   await page.getByLabel("Portfolio").fill(terms.portfolio);
-  await page.getByLabel("Book").fill(terms.book);
 }
 
 /** The desk with its order form open. */
@@ -108,6 +115,20 @@ export async function workingOrder(page: Page, terms: OrderTerms): Promise<strin
   await openAs(page, "admin", ORDER_FORM);
   const id = await enterOrder(page, terms);
   await switchTo(page, "demo");
+  await row(page, id).click();
+  await detail(page).getByRole("button", { name: "Accept Order" }).click();
+  await expectStatus(page, id, "Working");
+  return id;
+}
+
+/** As workingOrder, for a tenor that cannot be booked: the form does not offer one, but another system could send it. */
+export async function unbookableOrder(page: Page, request: APIRequestContext): Promise<string> {
+  const response = await request.post("/api/v1/orders", {
+    headers: { "X-User-Id": "admin" },
+    data: { ...GAS_ORDER, delivery_period: "next winter" },
+  });
+  const { order_id: id } = (await response.json()) as { order_id: string };
+  await openAs(page, "demo", "/");
   await row(page, id).click();
   await detail(page).getByRole("button", { name: "Accept Order" }).click();
   await expectStatus(page, id, "Working");

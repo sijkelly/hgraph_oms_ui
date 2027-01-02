@@ -12,7 +12,7 @@ interface DeskListProps {
   onSelect: (id: string) => void;
 }
 
-const COLUMNS = ["Status", "Customer", "Side", "Quantity", "Product", "Delivery", "Price", "Done", "Trade"];
+const COLUMNS = ["Status", "Customer", "Side", "Quantity", "Product", "Tenor", "Price", "Done", "Trade"];
 const RIGHT = new Set(["Quantity", "Price"]);
 
 /** The colour of a view's count: only what needs someone stands out. */

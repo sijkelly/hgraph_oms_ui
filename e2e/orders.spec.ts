@@ -12,13 +12,14 @@ import {
   row,
   switchTo,
   tradeRows,
+  unbookableOrder,
   workingOrder,
 } from "./helpers";
 
 test("an order goes from entry to booked trades", async ({ page }) => {
   await openAs(page, "admin", ORDER_FORM);
   const id = await enterOrder(page, GAS_ORDER);
-  await expect(page.getByLabel("Instrument")).toHaveValue("");
+  await expect(page.getByLabel("Product")).toHaveValue("");
   await expectStatus(page, id, "To accept");
   await switchTo(page, "demo"); // whoever entered it cannot fill it
 
@@ -121,8 +122,8 @@ test("a market order can be entered and filled at a price", async ({ page }) => 
   await expectStatus(page, id, "Filled");
 });
 
-test("a trade that cannot be booked is shown as failed, with the reason", async ({ page }) => {
-  const id = await workingOrder(page, { ...GAS_ORDER, delivery_period: "next winter" });
+test("a trade that cannot be booked is shown as failed, with the reason", async ({ page, request }) => {
+  const id = await unbookableOrder(page, request);
   await detail(page).getByRole("button", { name: "Record Fill" }).click();
   await expect(detail(page)).toContainText("is not understood");
 
@@ -209,11 +210,11 @@ test("F2 opens the order form from any page, and old links lead to the desk", as
   await openAs(page, "demo", "/trades");
   await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
   await page.keyboard.press("F2");
-  await page.getByLabel("Instrument").fill("Henry Hub Natural Gas");
+  await page.getByLabel("Product").selectOption("Henry Hub Natural Gas");
   await page.keyboard.press("F2"); // the form is open already, and keeps what was typed
-  await expect(page.getByLabel("Instrument")).toHaveValue("Henry Hub Natural Gas");
+  await expect(page.getByLabel("Product")).toHaveValue("Henry Hub Natural Gas");
   await page.getByRole("button", { name: "Close order form" }).click();
-  await expect(page.getByLabel("Instrument")).toHaveCount(0);
+  await expect(page.getByLabel("Product")).toHaveCount(0);
 
   for (const path of ["/orders", "/proposals"]) {
     await page.goto(path);

@@ -1,5 +1,6 @@
 import { useTradeHistory } from "@/api/hooks";
 import type { Trade } from "@/api/types";
+import { portfolioText } from "@/components/orders/describeTerms";
 import Notice from "@/components/shared/Notice";
 import BookingStatus from "./BookingStatus";
 import DeliveryStatus from "./DeliveryStatus";
@@ -28,7 +29,6 @@ export default function TradeHistory({ tradeId }: { tradeId: string }) {
           <th className="px-3 py-2 text-right">Qty</th>
           <th className="px-3 py-2 text-right">Price</th>
           <th className="px-3 py-2">Portfolio</th>
-          <th className="px-3 py-2">Book</th>
           <th className="px-3 py-2">Booked here</th>
           <th className="px-3 py-2">Booked in ETRM</th>
         </tr>
@@ -45,8 +45,7 @@ export default function TradeHistory({ tradeId }: { tradeId: string }) {
             <td className="px-3 py-2">{version.change_reason || "\u2014"}</td>
             <td className="px-3 py-2 text-right font-mono">{version.quantity}</td>
             <td className="px-3 py-2 text-right font-mono">{version.price}</td>
-            <td className="px-3 py-2">{version.portfolio || "\u2014"}</td>
-            <td className="px-3 py-2">{version.book || "\u2014"}</td>
+            <td className="px-3 py-2">{portfolioText(version) || "\u2014"}</td>
             <td className="px-3 py-2"><BookingStatus trade={version} /></td>
             <td className="px-3 py-2"><DeliveryStatus trade={version} /></td>
           </tr>

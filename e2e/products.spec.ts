@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { detail, enterOrder, expectStatus, fillTicket, GAS_ORDER, getJson, openAs, openTrades, ORDER_FORM, row, switchTo, tradeRows } from "./helpers";
+import { chooseTenor, detail, enterOrder, expectStatus, fillTicket, GAS_ORDER, getJson, openAs, openTrades, ORDER_FORM, row, switchTo, tradeRows } from "./helpers";
 
 interface EnteredOrder {
   quantity: string;
@@ -35,7 +35,7 @@ async function submit(page: Page): Promise<string> {
 test("an option is entered with its strike, which the trader sees before accepting it", async ({ page, request }) => {
   await openAs(page, "admin", ORDER_FORM);
   await expect(page.getByLabel("Strike")).toHaveCount(0);
-  await page.getByLabel("Instrument").fill(CALL.instrument);
+  await page.getByLabel("Product").selectOption(CALL.instrument);
   await page.getByLabel("Call or put").selectOption("Call");
   await page.getByLabel("Strike").fill("80");
   await page.getByLabel("Premium").fill(CALL.price);
@@ -61,9 +61,11 @@ test("an option is entered with its strike, which the trader sees before accepti
 
 test("changing the product away from an option takes its strike with it", async ({ page, request }) => {
   await openAs(page, "admin", ORDER_FORM);
-  await page.getByLabel("Instrument").fill(CALL.instrument);
+  await page.getByLabel("Product").selectOption(CALL.instrument);
   await page.getByLabel("Call or put").selectOption("Put");
   await page.getByLabel("Strike").fill("80");
+  await page.getByLabel("Instrument").selectOption("Swap");
+  await expect(page.getByLabel("Product")).toHaveValue("WTI Crude Oil"); // the swap on the same index
   const id = await enterOrder(page, GAS_ORDER);
   expect(await read(request, id)).toMatchObject({ option_type: "", strike: "" });
 });
@@ -112,7 +114,7 @@ test("a strip with a price for each month is filled at those prices", async ({ p
   await expectStatus(page, id, "Filled");
   await openTrades(page);
   await tradeRows(page, id).getByRole("button", { name: "Correct" }).click();
-  await expect(page.getByLabel("Corrected book")).toBeVisible();
+  await expect(page.getByLabel("Corrected portfolio")).toBeVisible();
   await expect(page.getByLabel("Corrected price")).toHaveCount(0);
 });
 
@@ -124,16 +126,17 @@ test("a shorter period drops its extra months, and a single month cannot vary", 
   await expect(page.getByLabel(/^Price for/)).toHaveCount(0);
   await page.getByLabel("Order Type").selectOption("Limit");
   await expect(page.getByLabel("Price for Jan 28")).toHaveValue(""); // not sent while it was out of sight
-  await page.getByLabel("Delivery Period").fill("Q2 2028");
+  await chooseTenor(page, "Q2 2028");
   await expect(page.getByLabel(/^Volume for/)).toHaveCount(3);
   await expect(page.getByLabel("Volume for Apr 28")).toBeVisible();
-  await page.getByLabel("Delivery Period").fill("April 2028");
+  await chooseTenor(page, "April 2028");
   await expect(page.getByLabel(/^Volume for/)).toHaveCount(0);
   await expect(page.getByLabel("Volume varies by month")).toHaveCount(0);
 
   // An exchange's contract is one month in whole lots
-  await page.getByLabel("Instrument").fill("Henry Hub Option");
-  await page.getByLabel("Delivery Period").fill("Q2 2028");
+  await page.getByLabel("Instrument").selectOption("Option");
+  await page.getByLabel("Product").selectOption("Henry Hub Option");
+  await expect(page.getByLabel("Tenor", { exact: true }).getByRole("option")).toHaveText(["Single month"]);
   await expect(page.getByLabel("Volume varies by month")).toHaveCount(0);
 });
 
@@ -155,7 +158,7 @@ test("Sales asks for a price on a strip and on an option, and orders at the answ
   await fillStrip(page, ["1000", "2000", "3000"]);
   const strip = await ask();
   await page.goto(ORDER_FORM);
-  await page.getByLabel("Instrument").fill(CALL.instrument);
+  await page.getByLabel("Product").selectOption(CALL.instrument);
   await page.getByLabel("Call or put").selectOption("Put");
   await page.getByLabel("Strike").fill("60");
   await fillTicket(page, { ...CALL, price: "" });
@@ -221,9 +224,9 @@ test("a physical deal shows where it is delivered, and an index-priced one its d
   await openAs(page, "admin", ORDER_FORM);
   const fixed = await enterOrder(page, { ...GAS_ORDER, instrument: "Henry Hub Physical" });
   await page.goto(ORDER_FORM);
-  await page.getByLabel("Instrument").fill("Henry Hub Physical Index");
+  await page.getByLabel("Product").selectOption("Henry Hub Physical Index");
   await expect(page.getByText("Physical, delivered at Henry Hub, Firm")).toBeVisible();
-  await page.getByLabel("Differential to index").fill("-0.05");
+  await page.getByLabel(/^Differential to index/).fill("-0.05");
   const index = await enterOrder(page, { ...GAS_ORDER, instrument: "Henry Hub Physical Index", price: "" });
   expect(await read(request, index)).toMatchObject({ price: "-0.05" });
 

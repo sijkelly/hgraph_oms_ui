@@ -21,14 +21,13 @@ export default function CorrectTradeForm({ trade, order, onDone, onClose }: Corr
   const [quantity, setQuantity] = useState(trade.quantity);
   const [price, setPrice] = useState(trade.price);
   const [portfolio, setPortfolio] = useState(trade.portfolio);
-  const [book, setBook] = useState(trade.book);
   const [reason, setReason] = useState("");
 
   const changes = {
     ...(quantity !== original.quantity && { quantity }),
     ...(price !== original.price && { price }),
-    ...(portfolio !== original.portfolio && { portfolio }),
-    ...(book !== original.book && { book }),
+    // A book is the same thing, so one given on an older trade moves with it
+    ...(portfolio !== original.portfolio && { portfolio, ...(original.book && { book: portfolio }) }),
   };
   const isComplete =
     Object.keys(changes).length > 0 && quantity.trim() && price.trim() && reason.trim();
@@ -46,7 +45,6 @@ export default function CorrectTradeForm({ trade, order, onDone, onClose }: Corr
     // With a price for each month, the API takes no other
     ...(hasMonthPrices(order) ? [] : [{ label: `Corrected ${priceName(order, product)}`, value: price, set: setPrice }]),
     { label: "Corrected portfolio", value: portfolio, set: setPortfolio },
-    { label: "Corrected book", value: book, set: setBook },
   ];
 
   return (

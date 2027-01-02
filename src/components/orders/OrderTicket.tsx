@@ -2,11 +2,11 @@ import { useState } from "react";
 import { ClipboardList, MessageSquare, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { describeError } from "@/api/client";
-import { useCreateOrder } from "@/api/hooks";
+import { useCreateOrder, useProduct } from "@/api/hooks";
 import { EMPTY_ORDER, type OrderFormData, type ParsedOrder } from "./OrderFields";
 import AskForPrice from "@/components/prices/AskForPrice";
 import CreditLeft from "@/components/credit/CreditLeft";
-import { isComplete } from "./describeTerms";
+import { fieldNames, missingFields } from "./describeTerms";
 import StructuredOrderForm from "./StructuredOrderForm";
 import SubmittedNotice from "./SubmittedNotice";
 import ChatPasteEntry from "./ChatPasteEntry";
@@ -27,6 +27,10 @@ export default function OrderTicket() {
   const [mode, setMode] = useState<EntryMode>("structured");
   const [formData, setFormData] = useState<OrderFormData>(EMPTY_ORDER);
   const [parsed, setParsed] = useState<ParsedOrder | null>(null);
+  // Fields are pointed out as missing only once somebody has tried to go on without them
+  const [tried, setTried] = useState<"order" | "price" | null>(null);
+  // A new number for each new order, so that the form forgets what was half chosen
+  const [formNumber, setFormNumber] = useState(0);
 
   function handleChange(data: OrderFormData) {
     setFormData(data);
@@ -34,29 +38,36 @@ export default function OrderTicket() {
     if (!createOrder.isPending) createOrder.reset();
   }
 
+  function startWith(data: OrderFormData, result: ParsedOrder | null) {
+    setFormData(data);
+    setParsed(result);
+    setTried(null);
+    setFormNumber((number) => number + 1);
+  }
+
   function handleParsed(result: ParsedOrder) {
     handleChange(result.data);
-    setParsed(result);
+    startWith(result.data, result);
     setMode("structured");
   }
 
   function handleSubmit() {
+    if (missing.length > 0) return setTried("order");
     createOrder.mutate(formData, {
       // Only an accepted order clears the form; after a refusal the user can correct it
-      onSuccess: () => {
-        setFormData(EMPTY_ORDER);
-        setParsed(null);
-      },
+      onSuccess: () => startWith(EMPTY_ORDER, null),
     });
   }
 
   function handleReset() {
     handleChange(EMPTY_ORDER);
-    setParsed(null);
+    startWith(EMPTY_ORDER, null);
   }
 
-  const complete = isComplete(formData);
-  const canSubmit = complete && !createOrder.isPending;
+  const isOption = useProduct(formData.instrument)?.kind === "option";
+  const missing = missingFields(formData, isOption);
+  const missingToAsk = missingFields(formData, isOption, false);
+  const pointedOut = tried === "order" ? missing : tried === "price" ? missingToAsk : [];
 
   return (
     <Card>
@@ -95,14 +106,16 @@ export default function OrderTicket() {
               </Notice>
             )}
             <StructuredOrderForm
+              key={formNumber}
               data={formData}
               onChange={handleChange}
               confidences={parsed?.confidences}
+              missing={pointedOut}
             />
             <div className="max-w-md">
               <CreditLeft terms={formData} />
             </div>
-            <AskForPrice terms={formData} isComplete={complete} />
+            <AskForPrice terms={formData} missing={fieldNames(missingToAsk, formData)} onIncomplete={() => setTried("price")} />
           </div>
         )}
         {mode === "paste" && <ChatPasteEntry onParsed={handleParsed} />}
@@ -113,7 +126,7 @@ export default function OrderTicket() {
       <div className="flex items-center gap-3 pt-4 border-t border-slate-200">
         <button
           onClick={handleSubmit}
-          disabled={!canSubmit}
+          disabled={createOrder.isPending}
           className="rounded-md bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {createOrder.isPending ? "Submitting..." : "Submit Order"}
@@ -124,9 +137,9 @@ export default function OrderTicket() {
         >
           Clear
         </button>
-        {!complete && (
-          <span className="text-xs text-slate-500">
-            Side, instrument, quantity, unit and counterparty are needed.
+        {missing.length > 0 && (
+          <span role={tried === "order" ? "alert" : undefined} className={tried === "order" ? "text-sm text-red-700" : "text-xs text-slate-500"}>
+            Still needed: {fieldNames(missing, formData)}.
           </span>
         )}
       </div>

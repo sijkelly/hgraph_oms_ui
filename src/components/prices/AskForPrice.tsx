@@ -9,14 +9,24 @@ import Notice from "@/components/shared/Notice";
 import { inputClass, secondaryButton } from "@/components/shared/styles";
 import { cn } from "@/lib/utils";
 
+interface AskForPriceProps {
+  terms: OrderFormData;
+  /** What is still needed, in words; empty once it can be asked */
+  missing: string;
+  onIncomplete: () => void;
+}
+
 /** Ask the desk to price the order being typed. For Sales: a trader knows the price. */
-export default function AskForPrice({ terms, isComplete }: { terms: OrderFormData; isComplete: boolean }) {
+export default function AskForPrice({ terms, missing, onIncomplete }: AskForPriceProps) {
   const { entitlements } = useAuth();
   const ask = useAskForPrice();
   const [note, setNote] = useState("");
+  const [isTried, setIsTried] = useState(false);
   if (isTrader(entitlements)) return null;
 
   function handleAsk() {
+    setIsTried(!!missing);
+    if (missing) return onIncomplete();
     // The order's own price and type are left out: the trader's answer decides both
     const { instrument, side, quantity, unit, counterparty, delivery_period, portfolio, book, option_type, strike } = terms;
     const months = terms.months.map((month) => ({ ...month, price: "" }));
@@ -43,10 +53,11 @@ export default function AskForPrice({ terms, isComplete }: { terms: OrderFormDat
             className={cn(inputClass, "w-96")}
           />
         </label>
-        <button type="button" onClick={handleAsk} disabled={!isComplete || ask.isPending} className={secondaryButton}>
+        <button type="button" onClick={handleAsk} disabled={ask.isPending} className={secondaryButton}>
           {ask.isPending ? "Asking..." : "Ask for a Price"}
         </button>
       </div>
+      {isTried && missing && <Notice tone="warning">To ask for a price, fill in the {missing}.</Notice>}
       {ask.isSuccess && (
         <Notice tone="success">
           Asked for a price on {quantityText(ask.data.terms)} of {ask.data.terms.instrument} (

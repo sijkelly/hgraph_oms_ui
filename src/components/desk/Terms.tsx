@@ -1,6 +1,6 @@
 import { useProduct } from "@/api/hooks";
 import type { PricedTerms } from "@/api/types";
-import { deliveryText, optionText, priceName, quantityText } from "@/components/orders/describeTerms";
+import { deliveryText, optionText, portfolioText, priceName, quantityText } from "@/components/orders/describeTerms";
 import MonthTable from "@/components/orders/MonthTable";
 import Side from "./Side";
 
@@ -16,8 +16,7 @@ export default function Terms({ terms, price, extra }: TermsProps) {
   const product = useProduct(terms.instrument);
   const lines: [string, string][] = [
     price,
-    ["Portfolio", terms.portfolio],
-    ["Book", terms.book],
+    ["Portfolio", portfolioText(terms)],
     ...extra,
   ];
   return (

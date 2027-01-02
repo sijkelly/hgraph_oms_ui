@@ -175,7 +175,8 @@ hgraph_oms_ui/
     │   ├── orders/
     │   │   ├── OrderFields.ts         # Shared types, constants, parser result -> form
     │   │   ├── describeTerms.ts       # Strike, volumes and prices of an order in words (pure)
-    │   │   ├── deliveryMonths.ts      # "Q1 2027" -> its months, as the API reads them (pure)
+    │   │   ├── tenor.ts               # "Feb 2027 to Nov 2027" -> its days and months, as the API reads them (pure)
+    │   │   ├── TenorPicker.tsx        # A month, strip, quarter, year, picked months or any dates
     │   │   ├── MonthsEditor.tsx       # Type a volume, and maybe a price, for each month of a strip
     │   │   ├── MonthTable.tsx         # The same, to read
     │   │   ├── StructuredOrderForm.tsx # Full form with confidence indicators
@@ -199,7 +200,7 @@ hgraph_oms_ui/
     │   ├── trades/
     │   │   ├── TradeTable.tsx         # Trades, and who may change them
     │   │   ├── TradeRow.tsx           # One trade: its status, buttons and open form
-    │   │   ├── CorrectTradeForm.tsx   # Change quantity, price, portfolio or book, with a reason
+    │   │   ├── CorrectTradeForm.tsx   # Change quantity, price or portfolio, with a reason
     │   │   ├── CancelTradeForm.tsx    # Take a trade away, with a reason
     │   │   ├── TradeHistory.tsx       # Every version of a trade
     │   │   ├── BookingStatus.tsx      # Booked, failed, cancelled or not needed
