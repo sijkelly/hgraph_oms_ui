@@ -200,7 +200,7 @@ hgraph_oms_ui/
     │   ├── trades/
     │   │   ├── TradeTable.tsx         # Trades, and who may change them
     │   │   ├── TradeRow.tsx           # One trade: its status, buttons and open form
-    │   │   ├── CorrectTradeForm.tsx   # Change quantity, price, portfolio or book, with a reason
+    │   │   ├── CorrectTradeForm.tsx   # Change quantity, price or portfolio, with a reason
     │   │   ├── CancelTradeForm.tsx    # Take a trade away, with a reason
     │   │   ├── TradeHistory.tsx       # Every version of a trade
     │   │   ├── BookingStatus.tsx      # Booked, failed, cancelled or not needed
